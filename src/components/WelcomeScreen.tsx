@@ -22,8 +22,8 @@ export default function WelcomeScreen(
   return (
     <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-sand-100 px-6 animate-fade-in">
       {/* Wordmark as colored letter tiles */}
-      <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 mb-6" aria-label="changamoto">
-        {'CHANGAMOTO'.split('').map((letter, i) => (
+      <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 mb-6" aria-label="Fumbo">
+        {'FUMBO'.split('').map((letter, i) => (
           <span key={i} aria-hidden
             className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg flex items-center justify-center text-white font-black text-lg sm:text-2xl shadow-soft"
             style={{ background: TILE_COLORS[i % TILE_COLORS.length] }}>

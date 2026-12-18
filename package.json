@@ -1,7 +1,7 @@
 {
   "name": "changamoto",
   "version": "1.0.0",
-  "description": "Changamoto — Swahili Wordle and daily word games",
+  "description": "Fumbo — Fumbo la maneno la Kiswahili la kila siku",
   "private": true,
   "type": "module",
   "scripts": {

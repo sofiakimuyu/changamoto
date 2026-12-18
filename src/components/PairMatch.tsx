@@ -68,7 +68,7 @@ export default function PairMatch() {
               subtitle={t(
                 `Jozi ${puzzlePairs.length}/${puzzlePairs.length} · Makosa ${mistakes} · Pointi ${points}`,
                 `Pairs ${puzzlePairs.length}/${puzzlePairs.length} · ${mistakes} mistakes · ${points} points`)}
-              shareText={`Changamoto · Oanisha Maneno · ${puzzlePairs.length}/${puzzlePairs.length} · ${points} pointi`}
+              shareText={`Fumbo · Oanisha Maneno · ${puzzlePairs.length}/${puzzlePairs.length} · ${points} pointi`}
               onClose={() => setShowWin(false)} />
           )}
         </div>

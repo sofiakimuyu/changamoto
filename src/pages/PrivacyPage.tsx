@@ -86,9 +86,9 @@ const SECTIONS: Section[] = [
   },
   {
     sw: 'Watoto',
-    swBody: <p>Changamoto inafaa kwa umri wote, lakini akaunti ni kwa watu wenye umri wa miaka 13 au zaidi. Watoto wadogo wanaweza kucheza bila akaunti.</p>,
+    swBody: <p>Fumbo inafaa kwa umri wote, lakini akaunti ni kwa watu wenye umri wa miaka 13 au zaidi. Watoto wadogo wanaweza kucheza bila akaunti.</p>,
     en: 'Children',
-    enBody: <p>Changamoto is suitable for all ages, but accounts are for people aged 13 or over. Younger children can play without an account.</p>,
+    enBody: <p>Fumbo is suitable for all ages, but accounts are for people aged 13 or over. Younger children can play without an account.</p>,
   },
 ]
 

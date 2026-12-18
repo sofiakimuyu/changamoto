@@ -1,23 +1,25 @@
-# Changamoto — Swahili Wordle & word games
+# Fumbo — Fumbo la maneno la Kiswahili la kila siku
 
-A daily Swahili **Wordle** and a small arcade of Swahili word games, built with
-Vite + React + TypeScript + Tailwind. The gameplay engine is adapted from the
-Wordle challenge in the Hekima app.
+*A daily Swahili word puzzle.*
+
+A daily Swahili word puzzle and a small arcade of Swahili word games, built with
+Vite + React + TypeScript + Tailwind. (The repository is still named
+`changamoto`; the site is branded **Fumbo**.)
 
 ## Games
 
-- **Neno la Leo** (home) — the classic 5-letter daily Wordle. One word a day,
+- **Neno la Leo** (home) — the classic 5-letter daily word puzzle. One word a day,
   the same for everyone, drawn from a curated 500-word list with definitions,
   sample sentences and usage notes.
 - **More games** (`#/games`):
-  - 3, 4 and 6-letter Wordle variants, each with its own daily word.
+  - 3, 4 and 6-letter variants, each with its own daily word.
   - **Tafuta Maneno** — a daily word search.
   - **Oanisha Maneno** — a Swahili↔English pair-matching game.
 - **Leaderboard** — ranks you for the individual day and the running all-time
   season, with points, win-rate and streaks. Every game above scores (see
   [Leaderboard](#leaderboard)).
 - **Profile** (`#/profile`) — your own stats: totals, streaks, a per-game
-  breakdown and the guess distribution for Wordles you solved. Reached from
+  breakdown and the guess distribution for word puzzles you solved. Reached from
   **Wasifu** in the top bar, which replaces the **Ingia** (sign in) option once
   you have an account (see [Accounts](#accounts-supabase-auth)).
 

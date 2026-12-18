@@ -50,8 +50,8 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
           <p className="text-[11px] font-bold text-umber-400 uppercase tracking-widest mb-1.5">{t('Michezo zaidi', 'More games')}</p>
           <p className="text-umber-600 text-sm leading-relaxed">
             {t(
-              'Unataka zaidi? Cheza Wordle ya herufi 3, 4 na 6, tafuta-maneno ya kila siku, na mchezo wa kuoanisha kwenye ukurasa wa',
-              'Want more? Play 3, 4 and 6-letter Wordle, a daily word search and a matching game on the',
+              'Unataka zaidi? Cheza mafumbo ya herufi 3, 4 na 6, tafuta-maneno ya kila siku, na mchezo wa kuoanisha kwenye ukurasa wa',
+              'Want more? Play 3, 4 and 6-letter word puzzles, a daily word search and a matching game on the',
             )} <button onClick={() => { onClose(); navigate('/games') }} className="text-ochre-500 font-bold underline">{t('Michezo zaidi', 'More games')}</button>{t('', ' page')}.
           </p>
         </div>
