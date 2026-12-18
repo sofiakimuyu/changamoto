@@ -31,11 +31,11 @@ def og_image():
     img = Image.new("RGB", (W, H), SAND)
     d = ImageDraw.Draw(img)
 
-    word = "CHANGAMOTO"
-    tile, gap = 92, 12
+    word = "FUMBO"
+    tile, gap = 120, 16
     total = len(word) * tile + (len(word) - 1) * gap
     x0, y0 = (W - total) // 2, 170
-    letter_font = ImageFont.truetype(FONT_BLACK, 56)
+    letter_font = ImageFont.truetype(FONT_BLACK, 72)
     for i, ch in enumerate(word):
         x = x0 + i * (tile + gap)
         d.rounded_rectangle([x, y0, x + tile, y0 + tile], radius=16, fill=TILES[i % len(TILES)])
@@ -44,7 +44,7 @@ def og_image():
         lh = bbox[3] - bbox[1]
         d.text((x + (tile - lw) / 2, y0 + (tile - lh) / 2 - bbox[1]), ch, font=letter_font, fill="white")
 
-    centered(d, 320, "Daily Swahili word puzzles", ImageFont.truetype(FONT_BLACK, 52), UMBER, W)
+    centered(d, 320, "Daily Swahili word puzzle", ImageFont.truetype(FONT_BLACK, 52), UMBER, W)
     centered(d, 400, "Neno moja kwa siku · One new word every day", ImageFont.truetype(FONT_BOLD, 32), UMBER_SOFT, W)
     centered(d, 520, "tatuafumbo.com", ImageFont.truetype(FONT_BOLD, 30), "#BF6E19", W)
 

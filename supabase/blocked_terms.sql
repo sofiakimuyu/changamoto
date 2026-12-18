@@ -62,5 +62,6 @@ insert into public.blocked_terms (term, whole_word) values
   ('admin',     false),
   ('moderator', false),
   ('changamoto', false),
+  ('fumbo',     false),
   ('tatuafumbo', false)
 on conflict (term) do update set whole_word = excluded.whole_word;

@@ -118,7 +118,7 @@ export default function WordSearch() {
               subtitle={t(
                 `Maneno ${wsWordList.length}/${wsWordList.length} · ${formatTime(finalSeconds)} · Pointi ${points}`,
                 `Words ${wsWordList.length}/${wsWordList.length} · ${formatTime(finalSeconds)} · ${points} points`)}
-              shareText={`Changamoto · Tafuta Maneno · ${formatTime(finalSeconds)} · ${points} pointi`}
+              shareText={`Fumbo · Tafuta Maneno · ${formatTime(finalSeconds)} · ${points} pointi`}
               onClose={() => setShowWin(false)} />
           )}
         </div>
