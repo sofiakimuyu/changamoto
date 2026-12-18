@@ -2,31 +2,20 @@
 // own guess-validator (built from the generated dictionary list ∪ the curated
 // answer pool) and daily-answer selector, so the same game engine drives the
 // classic 5-letter home game and the 3/4/6-letter variants on the More Games page.
-import { WordleEntry } from '../data/wordle-words'
+//
+// This module holds no word data itself, so importing it is cheap. The lists
+// live in wordle5.ts (the home game, in the main bundle) and wordleVariants.ts
+// (3/4/6 letters, loaded only when one of those games is opened).
+import type { WordleEntry } from '../data/wordle-words'
 import { createGuessValidator, normalizeGuess, isPlausibleSwahili } from '../data/wordleValidation'
-
-import guesses3 from '../data/wordlists/guesses-3.json'
-import guesses4 from '../data/wordlists/guesses-4.json'
-import guesses5 from '../data/wordlists/guesses-5.json'
-import guesses6 from '../data/wordlists/guesses-6.json'
-import { ANSWERS_3 } from '../data/answers-3'
-import { ANSWERS_4 } from '../data/answers-4'
-import { ANSWERS_5 } from '../data/answers-5'
-import { ANSWERS_6 } from '../data/answers-6'
 
 export type WordLength = 3 | 4 | 5 | 6
 
-const RAW: Record<WordLength, { guesses: string[]; answers: WordleEntry[] }> = {
-  3: { guesses: guesses3 as string[], answers: ANSWERS_3 },
-  4: { guesses: guesses4 as string[], answers: ANSWERS_4 },
-  5: { guesses: guesses5 as string[], answers: ANSWERS_5 },
-  6: { guesses: guesses6 as string[], answers: ANSWERS_6 },
-}
-
 export interface WordleConfig {
   length: WordLength
-  label: string          // Swahili title
-  sublabel: string       // English subtitle
+  label: string          // Game name — Swahili in both interface languages
+  sublabel: string       // Description, Swahili
+  sublabelEn: string     // Description, English
   /** True only when the guess list loaded and is large enough to trust. */
   loaded: boolean
   /** Validate a raw guess (normalizes internally). Fails closed on a bad load. */
@@ -35,15 +24,14 @@ export interface WordleConfig {
   answers: WordleEntry[]
 }
 
-const LABELS: Record<WordLength, { label: string; sublabel: string }> = {
-  3: { label: 'Neno la Herufi 3', sublabel: 'Bahatisha neno la herufi 3' },
-  4: { label: 'Neno la Herufi 4', sublabel: 'Bahatisha neno la herufi 4' },
-  5: { label: 'Neno la Leo',      sublabel: 'Bahatisha neno la herufi 5' },
-  6: { label: 'Neno la Herufi 6', sublabel: 'Bahatisha neno la herufi 6' },
+const LABELS: Record<WordLength, { label: string; sublabel: string; sublabelEn: string }> = {
+  3: { label: 'Neno la Herufi 3', sublabel: 'Bahatisha neno la herufi 3', sublabelEn: 'Guess the 3-letter word' },
+  4: { label: 'Neno la Herufi 4', sublabel: 'Bahatisha neno la herufi 4', sublabelEn: 'Guess the 4-letter word' },
+  5: { label: 'Neno la Leo',      sublabel: 'Bahatisha neno la herufi 5', sublabelEn: 'Guess the 5-letter word' },
+  6: { label: 'Neno la Herufi 6', sublabel: 'Bahatisha neno la herufi 6', sublabelEn: 'Guess the 6-letter word' },
 }
 
-function buildConfig(length: WordLength): WordleConfig {
-  const { guesses, answers } = RAW[length]
+export function buildConfig(length: WordLength, guesses: string[], answers: WordleEntry[]): WordleConfig {
   // The answer pool must always be guessable, so union it into the valid set.
   const answerWords = answers.map(a => normalizeGuess(a.word))
   const validator = createGuessValidator([...guesses, ...answerWords])
@@ -59,17 +47,6 @@ function buildConfig(length: WordLength): WordleConfig {
       (normalizeGuess(raw).length === length && isPlausibleSwahili(raw)),
     answers,
   }
-}
-
-const CONFIGS: Record<WordLength, WordleConfig> = {
-  3: buildConfig(3),
-  4: buildConfig(4),
-  5: buildConfig(5),
-  6: buildConfig(6),
-}
-
-export function getWordleConfig(length: WordLength): WordleConfig {
-  return CONFIGS[length]
 }
 
 export const SUPPORTED_LENGTHS: WordLength[] = [3, 4, 5, 6]

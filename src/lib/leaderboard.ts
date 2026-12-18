@@ -24,6 +24,7 @@
 
 import { MAX_ROWS, getDayIndex } from './wordle'
 import { supabase, hasBackend, identityId, identityReady } from './supabase'
+import { tr, plural } from './i18n'
 
 const NAME_KEY = 'changamoto_player_name'
 const FULL_NAME_KEY = 'changamoto_player_full_name'
@@ -80,7 +81,7 @@ export function setPlayerName(name: string): void {
 /**
  * Check a public name against the server's blocklist before saving it.
  *
- * Returns a Swahili error to show the player, or null when the name is fine.
+ * Returns an error to show the player (in the interface language), or null when the name is fine.
  * The server applies the same rule again when scores are submitted (a blocked
  * name is replaced with "Mchezaji"), so this is for a clear message up front,
  * not the enforcement. If the check itself can't run — offline, or no backend —
@@ -88,12 +89,12 @@ export function setPlayerName(name: string): void {
  */
 export async function validatePlayerName(name: string): Promise<string | null> {
   const trimmed = name.trim()
-  if (trimmed.length < 2) return 'Jina liwe na herufi 2 au zaidi.'
+  if (trimmed.length < 2) return tr('Jina liwe na herufi 2 au zaidi.', 'Names need at least 2 letters.')
   if (!hasBackend || !supabase) return null
   try {
     const { data, error } = await supabase.rpc('name_is_allowed', { p_name: trimmed })
     if (error) return null
-    return data === false ? 'Jina hili haliruhusiwi. Tafadhali chagua jingine.' : null
+    return data === false ? tr('Jina hili haliruhusiwi. Tafadhali chagua jingine.', "That name isn't allowed. Please choose another.") : null
   } catch { return null }
 }
 
@@ -356,11 +357,11 @@ export interface Board {
 }
 
 function dayDetail(played: number, wins: number): string {
-  return `michezo ${played} · ushindi ${wins}`
+  return tr(`michezo ${played} · ushindi ${wins}`, `${plural(played, 'game')} · ${plural(wins, 'win')}`)
 }
 function seasonDetail(played: number, wins: number): string {
   const rate = played ? Math.round((wins / played) * 100) : 0
-  return `michezo ${played} · ushindi ${rate}%`
+  return tr(`michezo ${played} · ushindi ${rate}%`, `${plural(played, 'game')} · ${rate}% wins`)
 }
 
 // ── Simulated community ──────────────────────────────────────────────────────
@@ -435,7 +436,7 @@ function botDay(bot: Bot, day: number): { played: number; wins: number; points: 
 
 // ── Public: assembled boards ─────────────────────────────────────────────────
 function playerLabel(): string {
-  return getPlayerName() || 'You'
+  return getPlayerName() || tr('Wewe', 'You')
 }
 
 function rankRows(rows: LeaderRow[]): { rows: LeaderRow[]; playerRank: number | null } {

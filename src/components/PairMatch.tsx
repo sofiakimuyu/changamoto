@@ -5,11 +5,13 @@ import { seededShuffle } from '../lib/wordsearch'
 import { getDayIndex } from '../lib/wordle'
 import { recordResult, submitResult, pointsForPairMatch } from '../lib/leaderboard'
 import WinSheet from './WinSheet'
+import { useT } from '../lib/i18n'
 
 const ALL_WORDS = VOCAB_CATEGORIES.flatMap(c => c.words)
 
 export default function PairMatch() {
   const dayIdx = getDayIndex()
+  const t = useT()
 
   const puzzlePairs = useMemo(() =>
     seededShuffle(ALL_WORDS, dayIdx).slice(0, 5).map(w => ({
@@ -51,19 +53,21 @@ export default function PairMatch() {
   return (
     <div className="px-4 pb-10 max-w-lg mx-auto">
       <h2 className="text-2xl font-black text-umber-700 mb-1">Oanisha Maneno</h2>
-      <p className="text-umber-400 text-sm mb-6">Unganisha kila neno la Kiswahili na maana yake ya Kiingereza</p>
+      <p className="text-umber-400 text-sm mb-6">{t('Unganisha kila neno la Kiswahili na maana yake ya Kiingereza', 'Match each Swahili word to its English meaning')}</p>
 
       {puzzleDone ? (
         <div className="text-center py-10">
           <div className="text-6xl mb-4">✦</div>
-          <h3 className="text-2xl font-black text-umber-700 mb-2">Umefanikiwa!</h3>
-          <p className="text-umber-400 mb-2">Umeoanisha jozi zote {puzzlePairs.length}!</p>
+          <h3 className="text-2xl font-black text-umber-700 mb-2">{t('Umefanikiwa!', 'Well done!')}</h3>
+          <p className="text-umber-400 mb-2">{t(`Umeoanisha jozi zote ${puzzlePairs.length}!`, `You matched all ${puzzlePairs.length} pairs!`)}</p>
           <p className="text-umber-600 font-bold mb-6">
-            Makosa: {mistakes} · Pointi: {points}
+            {t('Makosa', 'Mistakes')}: {mistakes} · {t('Pointi', 'Points')}: {points}
           </p>
           {showWin && (
-            <WinSheet emoji="✦" title="Umeshinda!"
-              subtitle={`Jozi ${puzzlePairs.length}/${puzzlePairs.length} · Makosa ${mistakes} · Pointi ${points}`}
+            <WinSheet emoji="✦" title={t('Umeshinda!', 'You won!')}
+              subtitle={t(
+                `Jozi ${puzzlePairs.length}/${puzzlePairs.length} · Makosa ${mistakes} · Pointi ${points}`,
+                `Pairs ${puzzlePairs.length}/${puzzlePairs.length} · ${mistakes} mistakes · ${points} points`)}
               shareText={`Changamoto · Oanisha Maneno · ${puzzlePairs.length}/${puzzlePairs.length} · ${points} pointi`}
               onClose={() => setShowWin(false)} />
           )}
@@ -71,7 +75,7 @@ export default function PairMatch() {
       ) : (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-3">
-            <p className="text-xs font-bold text-umber-400 uppercase tracking-widest text-center mb-1">Kiswahili</p>
+            <p className="text-xs font-bold text-umber-400 uppercase tracking-widest text-center mb-1">{t('Kiswahili', 'Swahili')}</p>
             {puzzlePairs.map(pair => {
               const isMatched = matched.includes(pair.swahili)
               const isWrong = wrongFlash === pair.swahili
@@ -89,7 +93,7 @@ export default function PairMatch() {
             })}
           </div>
           <div className="space-y-3">
-            <p className="text-xs font-bold text-umber-400 uppercase tracking-widest text-center mb-1">Kiingereza</p>
+            <p className="text-xs font-bold text-umber-400 uppercase tracking-widest text-center mb-1">{t('Kiingereza', 'English')}</p>
             {englishShuffled.map(en => {
               const isMatched = matchedEnglish.includes(en)
               return (

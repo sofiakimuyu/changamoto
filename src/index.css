@@ -1,3 +1,7 @@
+/* Inter, served from this site rather than Google Fonts (no third-party
+   request, so no visitor IP goes to Google). Only the Latin subsets load. */
+@import "@fontsource-variable/inter/index.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

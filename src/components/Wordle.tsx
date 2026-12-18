@@ -7,8 +7,10 @@ import { trackGameStart, trackGameComplete } from '../lib/analytics'
 import { navigate } from '../lib/router'
 import { playType, playFlip, playWin } from '../lib/sound'
 import Confetti from './Confetti'
+import NextWordCountdown from './NextWordCountdown'
 import SignUpModal from './SignUpModal'
 import { useAuth } from '../lib/auth'
+import { useT, tr } from '../lib/i18n'
 
 interface SavedGame {
   day: number
@@ -77,6 +79,7 @@ export default function Wordle({ config }: Props) {
   // player is a stranger and prompt them to sign up.
   const { member, loading: authLoading } = useAuth()
   const currentRef = useRef(current)
+  const t = useT()
 
   const gameId = wordleGameId(WORD_LEN)
   const gameKey = gameId
@@ -114,9 +117,9 @@ export default function Wordle({ config }: Props) {
   const submit = useCallback(() => {
     if (status !== 'playing') return
     const cur = currentRef.current
-    if (cur.length < WORD_LEN) { toast('Herufi hazitoshi'); setShaking(true); return }
-    if (!config.loaded) { toast('Orodha ya maneno haikupakia'); setShaking(true); return }
-    if (!config.isValidGuess(cur)) { toast('Halimo kwenye orodha'); setShaking(true); return }
+    if (cur.length < WORD_LEN) { toast(tr('Herufi hazitoshi', 'Not enough letters')); setShaking(true); return }
+    if (!config.loaded) { toast(tr('Orodha ya maneno haikupakia', "The word list didn't load")); setShaking(true); return }
+    if (!config.isValidGuess(cur)) { toast(tr('Halimo kwenye orodha', 'Not in word list')); setShaking(true); return }
 
     const newGuesses = [...guesses, cur]
     const won  = cur === answer.word
@@ -225,9 +228,9 @@ export default function Wordle({ config }: Props) {
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`)
-      toast('Imenakiliwa')
+      toast(tr('Imenakiliwa', 'Copied to clipboard'))
     } catch {
-      toast('Kushiriki hakutumiki')
+      toast(tr('Kushiriki hakutumiki', "Sharing isn't available"))
     }
   }
 
@@ -236,7 +239,8 @@ export default function Wordle({ config }: Props) {
       {/* Word-list load failure — validation fails closed, so surface it. */}
       {!config.loaded && (
         <div className="mx-auto mb-2 max-w-md rounded-xl bg-red-100 border border-red-300 text-red-700 text-sm font-semibold px-4 py-2 text-center">
-          Orodha ya maneno haikupakia. Kubahatisha kumezimwa — tafadhali pakia upya programu.
+          {t('Orodha ya maneno haikupakia. Kubahatisha kumezimwa — tafadhali pakia upya programu.',
+            "The word list didn't load, so guessing is turned off. Please reload the app.")}
         </div>
       )}
 
@@ -293,9 +297,9 @@ export default function Wordle({ config }: Props) {
               )
             })}
             {i === 2 && (
-              <button onClick={() => onKey('Backspace')}
+              <button onClick={() => onKey('Backspace')} aria-label={t('Futa herufi', 'Delete letter')}
                 className="h-12 px-2.5 rounded-lg bg-umber-200 text-umber-600 flex items-center justify-center active:scale-95">
-                <Delete className="w-5 h-5"/>
+                <Delete className="w-5 h-5" aria-hidden/>
               </button>
             )}
           </div>
@@ -316,10 +320,12 @@ export default function Wordle({ config }: Props) {
             <div className="text-center mb-4">
               <div className="text-6xl mb-2">{status === 'won' ? '🎉' : '🌱'}</div>
               <h3 className="text-3xl font-black text-umber-700">
-                {status === 'won' ? 'Umeshinda!' : 'Karibu tena kesho'}
+                {status === 'won' ? t('Umeshinda!', 'You won!') : t('Karibu tena kesho', 'Try again tomorrow')}
               </h3>
               <p className="text-umber-400 text-sm">
-                {status === 'won' ? `Umetatua kwa ${guesses.length}/${MAX_ROWS}!` : 'Utalipata lijalo!'}
+                {status === 'won'
+                  ? t(`Umetatua kwa ${guesses.length}/${MAX_ROWS}!`, `Solved in ${guesses.length}/${MAX_ROWS}!`)
+                  : t('Utalipata lijalo!', "You'll get the next one!")}
               </p>
             </div>
 
@@ -330,17 +336,19 @@ export default function Wordle({ config }: Props) {
                 : 'linear-gradient(135deg,#3A7A3A,#1C1209)' }}>
               <div className="absolute inset-0 lattice-pattern opacity-20"/>
               <div className="relative">
-                <p className="text-white/60 text-[11px] font-semibold uppercase tracking-widest mb-1">Neno lilikuwa</p>
+                <p className="text-white/60 text-[11px] font-semibold uppercase tracking-widest mb-1">{t('Neno lilikuwa', 'The word was')}</p>
                 <h4 className="text-5xl font-black text-white uppercase tracking-wide">{answer.word}</h4>
               </div>
             </div>
+
+            <NextWordCountdown />
 
             {/* Finish options: Share · Sign up (non-members only) · Leaderboard
                 · Play more games */}
             <div className="space-y-2.5">
               <button onClick={shareResult}
                 className="w-full flex items-center justify-center gap-2 py-4 rounded-full font-bold btn-primary">
-                <Share2 className="w-5 h-5"/> Shiriki
+                <Share2 className="w-5 h-5"/> {t('Shiriki', 'Share')}
               </button>
               {/* Signing up is only offered to someone who isn't a member yet.
                   A member — or a session still being restored — goes straight to
@@ -348,7 +356,7 @@ export default function Wordle({ config }: Props) {
               {!member && !authLoading && (
                 <button onClick={() => setShowSignup(true)}
                   className="w-full flex items-center justify-center gap-2 py-4 rounded-full font-bold bg-cobalt-500 text-white active:scale-95 transition-transform">
-                  <Trophy className="w-5 h-5"/> Jisajili kufuatilia maendeleo
+                  <Trophy className="w-5 h-5"/> {t('Jisajili kufuatilia maendeleo', 'Sign up to track your progress')}
                 </button>
               )}
               <button onClick={() => navigate('/leaderboard')}
@@ -357,11 +365,11 @@ export default function Wordle({ config }: Props) {
                     ? 'font-bold bg-cobalt-500 text-white'
                     : 'font-semibold bg-white border-2 border-sand-200 text-umber-600'
                 }`}>
-                <Trophy className="w-5 h-5"/> Tazama ubao wa viongozi
+                <Trophy className="w-5 h-5"/> {t('Tazama ubao wa viongozi', 'View the leaderboard')}
               </button>
               <button onClick={() => navigate('/games')}
                 className="w-full flex items-center justify-center gap-2 py-4 rounded-full font-semibold bg-white border-2 border-sand-200 text-umber-600 active:scale-95 transition-transform">
-                <Grid3x3 className="w-5 h-5"/> Cheza michezo zaidi
+                <Grid3x3 className="w-5 h-5"/> {t('Cheza michezo zaidi', 'Play more games')}
               </button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { getDayIndex } from '../lib/wordle'
 import { useAuth } from '../lib/auth'
+import { useT, useLocale } from '../lib/i18n'
 
 // Wordmark tile colors, cycled across the letters — navy, teal, gold, terracotta.
 const TILE_COLORS = ['#34495E', '#4A9E8E', '#D9A93C', '#C05E45']
@@ -13,8 +14,10 @@ export default function WelcomeScreen(
   { onPlay, onLogin, onProfile }: { onPlay: () => void; onLogin: () => void; onProfile: () => void },
 ) {
   const { member } = useAuth()
+  const t = useT()
+  const locale = useLocale()
   const dayNumber = getDayIndex() - 20657 // human-friendly "edition #" since launch
-  const today = new Date().toLocaleDateString('sw', { year: 'numeric', month: 'long', day: 'numeric' })
+  const today = new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-sand-100 px-6 animate-fade-in">
@@ -31,18 +34,18 @@ export default function WelcomeScreen(
 
       {/* Swahili pitch */}
       <p className="text-center text-2xl sm:text-3xl font-semibold text-umber-700 leading-snug max-w-md mb-8">
-        Pata nafasi 6 kubahatisha neno la herufi 5.
+        {t('Pata nafasi 6 kubahatisha neno la herufi 5.', 'Get 6 chances to guess a 5-letter word.')}
       </p>
 
       {/* Two ways in */}
       <div className="flex items-center gap-3 mb-8">
         <button onClick={member ? onProfile : onLogin}
           className="px-8 py-3 rounded-full border-2 border-umber-700 text-umber-700 font-bold active:scale-95 transition-transform">
-          {member ? 'Wasifu' : 'Ingia'}
+          {member ? t('Wasifu', 'Profile') : t('Ingia', 'Sign in')}
         </button>
         <button onClick={onPlay}
           className="px-10 py-3 rounded-full bg-umber-700 text-white font-bold active:scale-95 transition-transform">
-          Cheza
+          {t('Cheza', 'Play')}
         </button>
       </div>
 
@@ -50,7 +53,7 @@ export default function WelcomeScreen(
       <p className="text-center text-umber-500 font-semibold text-sm">
         {today}
         <br />
-        Toleo la #{dayNumber > 0 ? dayNumber : 1}
+        {t('Toleo la', 'Edition')} #{dayNumber > 0 ? dayNumber : 1}
       </p>
     </div>
   )
