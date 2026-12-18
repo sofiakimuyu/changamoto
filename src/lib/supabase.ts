@@ -8,7 +8,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
-/** True when a Supabase backend is configured; drives real vs. simulated board. */
+/** True when a Supabase backend is configured; without it the board shows only the player. */
 export const hasBackend = Boolean(url && anonKey)
 
 export const supabase: SupabaseClient | null = hasBackend
