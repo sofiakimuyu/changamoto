@@ -168,6 +168,15 @@ export default function LeaderboardPage() {
         </div>
       )}
 
+      {/* The board couldn't be read, so only the player's own row is showing —
+          say so, rather than let it look like they're the only one playing. */}
+      {!loading && board.error && board.rows.length > 0 && (
+        <div className="mb-4 text-center text-sm bg-sand-200 text-umber-600 rounded-2xl py-3 px-4">
+          {t('Imeshindikana kupakia ubao wa pamoja — unaona alama zako tu kwa sasa. Jaribu tena baadaye.',
+            "Couldn't load the shared leaderboard — you're only seeing your own scores for now. Try again later.")}
+        </div>
+      )}
+
       {loading ? (
         <div className="text-center text-umber-400 text-sm py-10">{t('Inapakia viongozi…', 'Loading leaderboard…')}</div>
       ) : board.rows.length === 0 ? (
@@ -183,7 +192,7 @@ export default function LeaderboardPage() {
       <p className="text-umber-300 text-[11px] text-center mt-6 leading-relaxed">
         {hasBackend && board.source === 'shared'
           ? t('Alama zinashirikiwa moja kwa moja kwa wachezaji wote. Utaonekana ukimaliza Neno la Leo la leo.', "Scores are shared live with all players. You'll appear once you finish today's Neno la Leo.")
-          : t('Alama zako ni halisi na zimehifadhiwa kwenye kifaa hiki. Washindani wanaokuzunguka ni jamii ya kuigiza inayoonyeshwa hadi seva ya pamoja iunganishwe.', 'Your scores are real and saved on this device. The players around you are a sample community shown until the shared server is connected.')}
+          : t('Alama zako zimehifadhiwa kwenye kifaa hiki.', 'Your scores are saved on this device.')}
       </p>
     </div>
   )

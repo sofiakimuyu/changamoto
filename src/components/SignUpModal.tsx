@@ -201,8 +201,8 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
             )}
             {!hasBackend && (
               <p className="text-umber-400 text-[11px] mt-3 leading-relaxed">
-                {t('Kumbuka: akaunti zinahitaji seva ya Supabase iunganishwe. Hadi wakati huo, kujisajili kumezimwa na ubao unaonyesha washindani wa kuigiza.',
-                  'Note: accounts need the Supabase server connected. Until then, sign-up is off and the board shows sample players.')}
+                {t('Kumbuka: akaunti zinahitaji seva ya Supabase iunganishwe. Hadi wakati huo, kujisajili kumezimwa na ubao unaonyesha alama zako tu.',
+                  'Note: accounts need the Supabase server connected. Until then, sign-up is off and the board shows only your own scores.')}
               </p>
             )}
 

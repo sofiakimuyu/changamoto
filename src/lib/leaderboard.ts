@@ -14,9 +14,9 @@
 // ── Backend vs. fallback ───────────────────────────────────────────────────
 // When Supabase is configured (VITE_SUPABASE_URL/ANON_KEY set) the board shows
 // REAL players from the shared `scores` table. When it isn't — local dev or a
-// preview without keys — the async board functions fall back to a deterministic
-// SIMULATED community so the UI still has something to render. The player's own
-// results are always saved locally too, for instant stats and offline play.
+// preview without keys — or the read fails, the board shows only the player's
+// own results; it never invents competitors. The player's own results are always
+// saved locally too, for instant stats and offline play.
 //
 // The UI consumes only `getDailyBoard` / `getAllTimeBoard` (async),
 // `recordResult` and `syncPendingResults`, so the storage backing them can
@@ -364,76 +364,6 @@ function seasonDetail(played: number, wins: number): string {
   return tr(`michezo ${played} · ushindi ${rate}%`, `${plural(played, 'game')} · ${rate}% wins`)
 }
 
-// ── Simulated community ──────────────────────────────────────────────────────
-// A fixed roster of players with a per-player skill (0..1). Their daily results
-// are derived deterministically from (day, game, seed) so the board is stable.
-interface Bot { name: string; seed: number; skill: number }
-
-const BOT_NAMES = [
-  'Amani', 'Baraka', 'Zawadi', 'Neema', 'Jabari', 'Imani', 'Kesi', 'Tumaini',
-  'Salama', 'Bahati', 'Furaha', 'Nuru', 'Pendo', 'Subira', 'Rehema', 'Hekima',
-  'Malaika', 'Sanaa', 'Upendo', 'Faraja', 'Chausiku', 'Dalila', 'Jabali', 'Kito',
-]
-const BOTS: Bot[] = BOT_NAMES.map((name, i) => ({
-  name,
-  seed: 1000 + i * 97,
-  // Skill spread 0.55..0.95 so the field is beatable but competitive.
-  skill: 0.55 + ((i * 53) % 40) / 100,
-}))
-
-// Small deterministic PRNG in [0,1).
-function rng(seed: number): number {
-  const s = (seed * 1664525 + 1013904223) & 0xffffffff
-  return Math.abs(s) / 0x7fffffff
-}
-
-function gameSeed(bot: Bot, day: number, game: GameId): number {
-  let h = 0
-  for (let i = 0; i < game.length; i++) h = (h * 31 + game.charCodeAt(i)) & 0xffffffff
-  return bot.seed ^ (day * 2654435761) ^ h
-}
-
-const SKIPPED = { played: false, solved: false, points: 0 }
-
-/** A bot's simulated result for one game on one day. */
-function botGame(bot: Bot, day: number, game: GameId): { played: boolean; solved: boolean; points: number } {
-  const seed = gameSeed(bot, day, game)
-  if (rng(seed * 7) > 0.45 + bot.skill * 0.4) return SKIPPED // didn't play it today
-  const solved = rng(seed) < bot.skill
-
-  // The word search and pair match are only ever recorded once completed, so an
-  // unsolved one is an abandoned game rather than a scoring result.
-  if (game === 'wordsearch') {
-    if (!solved) return SKIPPED
-    const tiers = [10, 20, 30, 40, 60, 80, 100, 125, 150]
-    const i = Math.min(tiers.length - 1, Math.floor(rng(seed * 3) * (2 + bot.skill * 8)))
-    return { played: true, solved: true, points: tiers[i] }
-  }
-  if (game === 'pairmatch') {
-    if (!solved) return SKIPPED
-    const mistakes = Math.round(rng(seed * 5) * (1 - bot.skill) * 10)
-    return { played: true, solved: true, points: pointsForPairMatch(mistakes) }
-  }
-
-  // Wordle scores either way; skilled players skew toward fewer guesses.
-  if (!solved) return { played: true, solved: false, points: pointsForWordle(false, MAX_ROWS) }
-  const spread = rng(seed * 3) * (1 - bot.skill * 0.6)
-  const guesses = Math.min(MAX_ROWS, Math.max(2, Math.round(2 + spread * 5)))
-  return { played: true, solved: true, points: pointsForWordle(true, guesses) }
-}
-
-function botDay(bot: Bot, day: number): { played: number; wins: number; points: number } {
-  let played = 0, wins = 0, points = 0
-  for (const game of GAME_IDS) {
-    const r = botGame(bot, day, game)
-    if (!r.played) continue
-    played++
-    if (r.solved) wins++
-    points += r.points
-  }
-  return { played, wins, points }
-}
-
 // ── Public: assembled boards ─────────────────────────────────────────────────
 function playerLabel(): string {
   return getPlayerName() || tr('Wewe', 'You')
@@ -445,41 +375,23 @@ function rankRows(rows: LeaderRow[]): { rows: LeaderRow[]; playerRank: number | 
   return { rows, playerRank: idx >= 0 ? idx + 1 : null }
 }
 
-/** Simulated ranked board for a single day (fallback when no backend). */
-function getSimulatedDaily(day: number): { rows: LeaderRow[]; playerRank: number | null } {
-  const rows: LeaderRow[] = BOTS.map(b => {
-    const d = botDay(b, day)
-    return { name: b.name, points: d.points, detail: dayDetail(d.played, d.wins), isPlayer: false }
-  })
-
+/** The player's own day, alone — used when there's no shared board to show
+ *  (no backend configured, or the read failed). Never padded with made-up
+ *  players: a live visitor must only ever see real competitors. */
+function getLocalDaily(day: number): { rows: LeaderRow[]; playerRank: number | null } {
   const mine = playerDayTotals(day)
-  if (mine.played > 0) {
-    rows.push({ name: playerLabel(), points: mine.points, detail: dayDetail(mine.played, mine.wins), isPlayer: true })
-  }
+  const rows: LeaderRow[] = mine.played > 0
+    ? [{ name: playerLabel(), points: mine.points, detail: dayDetail(mine.played, mine.wins), isPlayer: true }]
+    : []
   return rankRows(rows)
 }
 
-/** Simulated ranked all-time board over the season (fallback when no backend). */
-function getSimulatedAllTime(): { rows: LeaderRow[]; playerRank: number | null } {
-  const today = getDayIndex()
-  const start = Math.min(LAUNCH_DAY, today)
-
-  const rows: LeaderRow[] = BOTS.map(b => {
-    let points = 0, played = 0, wins = 0
-    for (let d = start; d <= today; d++) {
-      const r = botDay(b, d)
-      points += r.points; played += r.played; wins += r.wins
-    }
-    return { name: b.name, points, detail: seasonDetail(played, wins), isPlayer: false }
-  })
-
+/** The player's own season, alone (same rule as getLocalDaily). */
+function getLocalAllTime(): { rows: LeaderRow[]; playerRank: number | null } {
   const stats = getPlayerStats()
-  rows.push({
-    name: playerLabel(),
-    points: stats.totalPoints,
-    detail: seasonDetail(stats.played, stats.wins),
-    isPlayer: true,
-  })
+  const rows: LeaderRow[] = stats.played > 0
+    ? [{ name: playerLabel(), points: stats.totalPoints, detail: seasonDetail(stats.played, stats.wins), isPlayer: true }]
+    : []
   return rankRows(rows)
 }
 
@@ -593,9 +505,10 @@ function tally(
   return [...byPlayer.values()]
 }
 
-/** Real (or simulated) ranked board for a single day. */
+/** Ranked board for a single day: everyone on the shared board, or just the
+ *  player when it can't be read. */
 export async function getDailyBoard(day: number): Promise<Board> {
-  if (!hasBackend || !supabase) return { ...getSimulatedDaily(day), source: 'local', error: null }
+  if (!hasBackend || !supabase) return { ...getLocalDaily(day), source: 'local', error: null }
 
   await identityReady
   const mine = [identityId()]
@@ -605,7 +518,7 @@ export async function getDailyBoard(day: number): Promise<Board> {
     .eq('day', day)
   if (error) {
     console.warn('getDailyBoard failed:', error.message)
-    return { ...getSimulatedDaily(day), source: 'local', error: error.message }
+    return { ...getLocalDaily(day), source: 'local', error: error.message }
   }
 
   const rows: LeaderRow[] = tally(data as ScoreRow[], mine).map(t => ({
@@ -635,9 +548,10 @@ export async function getDailyBoard(day: number): Promise<Board> {
 
 interface AllTimeRow { client_id: string; name: string; points: number; played: number; wins: number }
 
-/** Real (or simulated) ranked all-time board. */
+/** Ranked all-time board: everyone on the shared board, or just the player
+ *  when it can't be read. */
 export async function getAllTimeBoard(): Promise<Board> {
-  if (!hasBackend || !supabase) return { ...getSimulatedAllTime(), source: 'local', error: null }
+  if (!hasBackend || !supabase) return { ...getLocalAllTime(), source: 'local', error: null }
 
   await identityReady
   const mine = [identityId()]
@@ -647,7 +561,7 @@ export async function getAllTimeBoard(): Promise<Board> {
     .order('points', { ascending: false })
   if (error) {
     console.warn('getAllTimeBoard failed:', error.message)
-    return { ...getSimulatedAllTime(), source: 'local', error: error.message }
+    return { ...getLocalAllTime(), source: 'local', error: error.message }
   }
 
   // The view already aggregates per client_id; fold the player's ids together.

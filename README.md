@@ -57,9 +57,9 @@ modes, chosen automatically by whether Supabase credentials are present:
 - **Shared backend (Supabase)** — real cross-player rankings from a shared
   `scores` table. Players can stay anonymous (each device gets a random id and
   picks a display name) or sign in so their scores follow their account.
-- **Local fallback** — when no credentials are set (local dev, previews), the
-  board shows your real local scores against a deterministic simulated field so
-  the UI still renders.
+- **Local fallback** — when no credentials are set (local dev, previews), or the
+  shared board can't be read, the board shows only your own local scores. It
+  never shows made-up players.
 
 Your own results are always saved locally too, for instant stats and offline play.
 
@@ -175,8 +175,8 @@ order:
 1. **Is the backend actually configured in the deployed build?** The GitHub Pages
    workflow injects `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` from repo
    **Settings → Secrets and variables → Actions**. If they're unset the build
-   falls back to the simulated field (a roster of bot names) rather than an
-   empty board — so an *empty* board means the keys are present.
+   shows only the player's own scores — so other real players appearing means
+   the keys are present.
 2. **Has the schema been applied?** In the Supabase **SQL Editor**, run
    `select count(*) from public.scores;`. A "relation does not exist" error means
    [`supabase/schema.sql`](supabase/schema.sql) was never run — run it now. A
