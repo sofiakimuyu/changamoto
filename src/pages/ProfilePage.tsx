@@ -9,7 +9,7 @@ import { hasBackend } from '../lib/supabase'
 import { MAX_ROWS } from '../lib/wordle'
 import { navigate } from '../lib/router'
 import SignUpModal from '../components/SignUpModal'
-import { useT, plural } from '../lib/i18n'
+import { useT, useLang, setLang, plural, Lang } from '../lib/i18n'
 
 const EMPTY: ProfileStats = {
   played: 0, wins: 0, winRate: 0, totalPoints: 0, currentStreak: 0, bestStreak: 0,
@@ -224,6 +224,8 @@ export default function ProfilePage() {
         </>
       )}
 
+      <LanguagePicker />
+
       {!authLoading && <DataControls signedIn={!!member} onDone={() => setTick(t => t + 1)} />}
 
       {showLogin && <SignUpModal onClose={() => { setShowLogin(false); setTick(t => t + 1) }} />}
@@ -301,6 +303,40 @@ function Stat({ label, value, icon }: { label: string; value: string | number; i
     <div className="bg-white rounded-2xl py-3 text-center shadow-soft">
       <p className="text-xl font-black text-umber-700">{icon}{value}</p>
       <p className="text-umber-400 text-[11px] font-semibold uppercase tracking-wide">{label}</p>
+    </div>
+  )
+}
+
+/**
+ * Interface language. Lives here rather than in the top bar: the profile is the
+ * player's settings page. Each option is labelled in its own language, so it can
+ * be found by someone who doesn't read the other one.
+ */
+function LanguagePicker() {
+  const lang = useLang()
+  const t = useT()
+  const options: { value: Lang; label: string }[] = [
+    { value: 'sw', label: 'Kiswahili' },
+    { value: 'en', label: 'English' },
+  ]
+  return (
+    <div className="bg-white rounded-3xl p-5 shadow-card mt-4">
+      <h2 className="font-black text-umber-700 mb-1">{t('Lugha', 'Language')}</h2>
+      <p className="text-umber-400 text-sm mb-3">
+        {t('Michezo inabaki kwa Kiswahili; menyu na maelekezo hubadilika.',
+           'The games stay in Swahili; menus and instructions change.')}
+      </p>
+      <div className="flex gap-2 bg-sand-200 rounded-full p-1" role="radiogroup" aria-label={t('Lugha', 'Language')}>
+        {options.map(o => (
+          <button key={o.value} role="radio" aria-checked={lang === o.value} lang={o.value}
+            onClick={() => setLang(o.value)}
+            className={`flex-1 py-2.5 rounded-full font-bold text-sm transition-all ${
+              lang === o.value ? 'bg-white text-umber-700 shadow-soft' : 'text-umber-400'
+            }`}>
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

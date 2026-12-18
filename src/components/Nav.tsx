@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Trophy, BookOpen, Flag, Grid3x3, User, LogIn } from 'lucide-react'
 import { navigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
-import { useLang, setLang, useT } from '../lib/i18n'
+import { useT } from '../lib/i18n'
 import HowToPlay from './HowToPlay'
 import SignUpModal from './SignUpModal'
 
@@ -24,7 +24,6 @@ export default function Nav() {
   const [showLogin, setShowLogin] = useState(false)
   // A member gets their profile in the top bar; everyone else gets the way in.
   const { member, loading } = useAuth()
-  const lang = useLang()
   const t = useT()
 
   return (
@@ -50,13 +49,6 @@ export default function Nav() {
               className="flex items-center gap-1.5 px-2 sm:px-3 py-2 rounded-full text-umber-600 hover:bg-sand-200 active:scale-95 transition-all text-sm font-semibold">
               <Flag className="w-4 h-4"/><span className="hidden lg:inline whitespace-nowrap">{t('Ripoti tatizo', 'Report a problem')}</span>
             </a>
-            {/* Interface language. Shows the language you'd switch TO, the way
-                most bilingual sites do, so it reads as an offer. */}
-            <button onClick={() => setLang(lang === 'sw' ? 'en' : 'sw')}
-              aria-label={lang === 'sw' ? 'Switch to English' : 'Badilisha kwa Kiswahili'}
-              className="ml-0.5 px-2.5 py-1.5 rounded-full border-2 border-sand-200 text-umber-600 hover:bg-sand-200 active:scale-95 transition-all text-xs font-black tracking-wide">
-              {lang === 'sw' ? 'EN' : 'SW'}
-            </button>
           </nav>
         </div>
       </header>

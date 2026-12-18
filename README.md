@@ -245,8 +245,8 @@ Events tie to a stable per-device `client_id` (a "user") and a rotating
 
 ## Language
 
-The interface is Swahili by default, with an **EN / SW** switch in the top bar
-(remembered per browser). Only the interface switches; the games, words and
+The interface is Swahili by default, with a **Lugha / Language** switch on the
+profile page (**Wasifu**), remembered per browser. Only the interface switches; the games, words and
 example sentences stay Swahili, and game names ("Neno la Leo", "Tafuta Maneno")
 are the same in both.
 
