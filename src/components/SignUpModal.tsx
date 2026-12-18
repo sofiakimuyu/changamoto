@@ -200,7 +200,7 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
             {!hasBackend && (
               <p className="text-umber-400 text-[11px] mt-3 leading-relaxed">
                 Kumbuka: akaunti zinahitaji seva ya Supabase iunganishwe. Hadi wakati huo, kujisajili
-                kumezimwa na ubao unaonyesha washindani wa kuigiza.
+                kumezimwa na ubao unaonyesha alama zako tu.
               </p>
             )}
 

@@ -164,6 +164,14 @@ export default function LeaderboardPage() {
         </div>
       )}
 
+      {/* The board couldn't be read, so only the player's own row is showing —
+          say so, rather than let it look like they're the only one playing. */}
+      {!loading && board.error && board.rows.length > 0 && (
+        <div className="mb-4 text-center text-sm bg-sand-200 text-umber-600 rounded-2xl py-3 px-4">
+          Imeshindikana kupakia ubao wa pamoja — unaona alama zako tu kwa sasa. Jaribu tena baadaye.
+        </div>
+      )}
+
       {loading ? (
         <div className="text-center text-umber-400 text-sm py-10">Inapakia viongozi…</div>
       ) : board.rows.length === 0 ? (
@@ -179,7 +187,7 @@ export default function LeaderboardPage() {
       <p className="text-umber-300 text-[11px] text-center mt-6 leading-relaxed">
         {hasBackend && board.source === 'shared'
           ? 'Alama zinashirikiwa moja kwa moja kwa wachezaji wote. Utaonekana ukimaliza Neno la Leo la leo.'
-          : 'Alama zako ni halisi na zimehifadhiwa kwenye kifaa hiki. Washindani wanaokuzunguka ni jamii ya kuigiza inayoonyeshwa hadi seva ya pamoja iunganishwe.'}
+          : 'Alama zako zimehifadhiwa kwenye kifaa hiki.'}
       </p>
     </div>
   )
