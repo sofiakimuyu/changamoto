@@ -77,6 +77,26 @@ export function setPlayerName(name: string): void {
   try { localStorage.setItem(NAME_KEY, name.trim().slice(0, 20)) } catch { /* ignore */ }
 }
 
+/**
+ * Check a public name against the server's blocklist before saving it.
+ *
+ * Returns a Swahili error to show the player, or null when the name is fine.
+ * The server applies the same rule again when scores are submitted (a blocked
+ * name is replaced with "Mchezaji"), so this is for a clear message up front,
+ * not the enforcement. If the check itself can't run — offline, or no backend —
+ * the name is allowed here and left to the server.
+ */
+export async function validatePlayerName(name: string): Promise<string | null> {
+  const trimmed = name.trim()
+  if (trimmed.length < 2) return 'Jina liwe na herufi 2 au zaidi.'
+  if (!hasBackend || !supabase) return null
+  try {
+    const { data, error } = await supabase.rpc('name_is_allowed', { p_name: trimmed })
+    if (error) return null
+    return data === false ? 'Jina hili haliruhusiwi. Tafadhali chagua jingine.' : null
+  } catch { return null }
+}
+
 /** The player's real name, collected at sign-up. Not shown on the board. */
 export function getFullName(): string {
   try { return localStorage.getItem(FULL_NAME_KEY) || '' } catch { return '' }
@@ -478,17 +498,26 @@ export interface SubmitOutcome { ok: boolean; error: string | null }
 
 const NOTHING_TO_DO: SubmitOutcome = { ok: true, error: null }
 
-/** Postgres unique-violation: the row is already on the board, so we're done. */
-const UNIQUE_VIOLATION = '23505'
+/**
+ * Errors after which a result will never be accepted, so retrying is pointless:
+ * the day is outside the server's scoring window (CH002 — e.g. an offline game
+ * from last week), or the row fails the points CHECK (23514). The result stays
+ * in the player's local stats; it just stops being re-sent.
+ */
+const PERMANENT_REJECTIONS = new Set(['CH002', '23514'])
 
 /**
  * Submit one finished game to the shared board (idempotent).
  *
- * A plain INSERT is used rather than an upsert: the board is append-only (the
- * schema grants anon INSERT and SELECT only, with no UPDATE policy), so an
- * upsert's conflict resolution has nothing to fall back on. The unique
- * (client_id, day, game) constraint gives idempotency for free — a repeat
- * submit comes back as 23505, which means the score is already published.
+ * Goes through the `submit_score` database function, not a direct INSERT: the
+ * server decides whose score it is from the login (a signed-in player's score is
+ * always filed under their account, whatever id we send), keeps the day to
+ * yesterday-or-today, filters the name and throttles anonymous floods. A repeat
+ * submit is a no-op on the server, so retries are safe.
+ *
+ * Errors that may clear up later — offline, a session that hasn't been restored
+ * yet (CH003), a busy network throttled for the day (CH005) — leave the result
+ * pending for `syncPendingResults` to retry.
  */
 export async function submitResult(day: number, game: GameId): Promise<SubmitOutcome> {
   if (!hasBackend || !supabase) return NOTHING_TO_DO
@@ -499,13 +528,14 @@ export async function submitResult(day: number, game: GameId): Promise<SubmitOut
   // account id, not the device id it would race to otherwise.
   await identityReady
 
-  const name = (getPlayerName() || 'Anonymous').trim().slice(0, 20) || 'Anonymous'
+  const name = getPlayerName().trim().slice(0, 20)
   try {
-    const { error } = await supabase.from('scores').insert({
-      client_id: identityId(), name, day, game,
-      solved: pr.solved, guesses: pr.guesses, points: pr.points,
+    const { error } = await supabase.rpc('submit_score', {
+      p_client_id: identityId(), p_name: name, p_day: day, p_game: game,
+      p_solved: pr.solved, p_guesses: pr.guesses, p_points: pr.points,
     })
-    if (!error || error.code === UNIQUE_VIOLATION) {
+    if (!error || PERMANENT_REJECTIONS.has(error.code)) {
+      if (error) console.warn('submitResult rejected for good:', error.message)
       markPublished(day, game)
       return NOTHING_TO_DO
     }

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, Users, Activity, Gamepad2, Repeat, Lock } from 'lucide-react'
+import type { Session } from '@supabase/supabase-js'
+import { BarChart3, Users, Activity, Gamepad2, Repeat, Lock, LogOut } from 'lucide-react'
 import { supabase, hasBackend } from '../lib/supabase'
 
-// Static passphrase to view the internal dashboard. This is a light gate, not
-// real security: the page is a public static file, so anyone who knows the word
-// (or reads the client bundle) can view the aggregate stats. The database only
-// ever exposes non-personal aggregates — never the raw event rows.
-const DASHBOARD_PASSWORD = 'changamoto'
-const UNLOCK_KEY = 'takwimu_unlocked'
+// Access: the page itself is public, but the numbers are not. They come from the
+// analytics_dashboard() database function, which only answers a signed-in user
+// listed in public.analytics_admins (see supabase/analytics.sql). Signing in
+// uses the same emailed code as the game, restricted to existing accounts.
 
 // ── Shapes returned by the analytics_* views (supabase/analytics.sql) ─────────
 interface Overview {
@@ -37,10 +36,15 @@ const GAME_LABELS: Record<string, string> = {
 }
 const gameLabel = (k: string) => GAME_LABELS[k] ?? k
 
+interface Dashboard { overview: Overview | null; daily: DailyRow[]; games: GameRow[]; retention: RetentionRow[] }
+
+/** Postgres insufficient_privilege: signed in, but not on the admin list. */
+const NOT_ADMIN = '42501'
+
 export default function AnalyticsPage() {
-  const [unlocked, setUnlocked] = useState<boolean>(() => {
-    try { return sessionStorage.getItem(UNLOCK_KEY) === '1' } catch { return false }
-  })
+  const [session, setSession] = useState<Session | null>(null)
+  const [sessionKnown, setSessionKnown] = useState(!hasBackend)
+  const [notAdmin, setNotAdmin] = useState(false)
   const [overview, setOverview] = useState<Overview | null>(null)
   const [daily, setDaily] = useState<DailyRow[]>([])
   const [games, setGames] = useState<GameRow[]>([])
@@ -48,28 +52,37 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Load the dashboard once unlocked.
+  // Follow the auth session.
   useEffect(() => {
-    if (!hasBackend || !supabase || !unlocked) return
+    if (!supabase) return
+    supabase.auth.getSession()
+      .then(({ data }) => setSession(data.session))
+      .finally(() => setSessionKnown(true))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); setNotAdmin(false) })
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
+  // Load the dashboard once signed in; the server decides whether we may.
+  useEffect(() => {
+    if (!supabase || !session) return
     let alive = true
-    setLoading(true)
-    Promise.all([
-      supabase.from('analytics_overview').select('*').single(),
-      supabase.from('analytics_daily').select('*').order('day', { ascending: true }),
-      supabase.from('analytics_games').select('*').order('plays', { ascending: false }),
-      supabase.from('analytics_retention').select('*'),
-    ]).then(([o, d, g, r]) => {
+    setLoading(true); setError(null)
+    supabase.rpc('analytics_dashboard').then(({ data, error }) => {
       if (!alive) return
-      const firstErr = o.error || d.error || g.error || r.error
-      if (firstErr) setError(firstErr.message)
-      setOverview((o.data as Overview) ?? null)
-      setDaily((d.data as DailyRow[]) ?? [])
-      setGames((g.data as GameRow[]) ?? [])
-      setRetention((r.data as RetentionRow[]) ?? [])
+      if (error) {
+        if (error.code === NOT_ADMIN) setNotAdmin(true)
+        else setError(error.message)
+      } else {
+        const d = data as Dashboard
+        setOverview(d.overview ?? null)
+        setDaily(d.daily ?? [])
+        setGames(d.games ?? [])
+        setRetention(d.retention ?? [])
+      }
       setLoading(false)
     })
     return () => { alive = false }
-  }, [unlocked])
+  }, [session?.user.id])
 
   return (
     <div className="max-w-3xl mx-auto px-4 pt-6 pb-16">
@@ -83,11 +96,10 @@ export default function AnalyticsPage() {
 
       {!hasBackend ? (
         <NoBackend />
-      ) : !unlocked ? (
-        <PasswordGate onUnlock={() => {
-          try { sessionStorage.setItem(UNLOCK_KEY, '1') } catch { /* ignore */ }
-          setUnlocked(true)
-        }} />
+      ) : !sessionKnown ? null : !session ? (
+        <AdminSignIn />
+      ) : notAdmin ? (
+        <NotAdmin email={session.user.email ?? ''} />
       ) : loading ? (
         <div className="text-center text-umber-400 text-sm py-10">
           Inapakia takwimu… (Loading statistics…)
@@ -256,15 +268,33 @@ function Retention({ rows }: { rows: RetentionRow[] }) {
   )
 }
 
-// Light passphrase gate for the internal dashboard (see DASHBOARD_PASSWORD note).
-function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
-  const [value, setValue] = useState('')
-  const [err, setErr] = useState(false)
+// Email-code sign-in for admins. `shouldCreateUser: false` so this page can't
+// be used to create accounts — an admin signs up through the game first.
+function AdminSignIn() {
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
 
-  const submit = () => {
-    if (value === DASHBOARD_PASSWORD) onUnlock()
-    else { setErr(true); setValue('') }
+  const send = async () => {
+    if (!supabase || !/^\S+@\S+\.\S+$/.test(email)) { setErr('Weka barua pepe sahihi. (Enter a valid email.)'); return }
+    setBusy(true); setErr(null)
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } })
+    setBusy(false)
+    if (error) setErr(error.message)
+    else setSent(true)
   }
+
+  const verify = async () => {
+    if (!supabase) return
+    setBusy(true); setErr(null)
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' })
+    setBusy(false)
+    if (error) setErr('Namba si sahihi au imepitwa na wakati. (Wrong or expired code.)')
+  }
+
+  const input = 'w-full px-3 py-2.5 rounded-xl border-2 border-sand-200 focus:border-ochre-400 outline-none font-semibold text-umber-700'
 
   return (
     <div className="bg-white rounded-3xl p-6 shadow-card max-w-sm mx-auto text-center">
@@ -273,19 +303,39 @@ function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
       </div>
       <h2 className="font-black text-umber-700 mb-1">Takwimu ni za ndani (Statistics are internal)</h2>
       <p className="text-umber-400 text-sm mb-5">
-        Weka nywila ili kuona takwimu. (Enter the password to view the statistics.)
+        {sent
+          ? 'Weka namba uliyotumiwa kwa barua pepe. (Enter the code we emailed you.)'
+          : 'Ingia kwa barua pepe ya msimamizi. (Sign in with an admin email.)'}
       </p>
-      <input
-        value={value}
-        onChange={e => { setValue(e.target.value); setErr(false) }}
-        onKeyDown={e => { if (e.key === 'Enter') submit() }}
-        type="password"
-        placeholder="Nywila (Password)"
-        autoFocus
-        className="w-full px-3 py-2.5 rounded-xl border-2 border-sand-200 focus:border-ochre-400 outline-none font-semibold text-umber-700"
-      />
-      {err && <p className="text-maasai-600 text-sm mt-3">Nywila si sahihi. (Incorrect password.)</p>}
-      <button onClick={submit} className="w-full btn-primary mt-4">Fungua (Unlock)</button>
+      {!sent ? (
+        <input value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') send() }}
+          type="email" autoComplete="email" placeholder="Barua pepe (Email)" autoFocus className={input} />
+      ) : (
+        <input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
+          onKeyDown={e => { if (e.key === 'Enter') verify() }}
+          inputMode="numeric" autoComplete="one-time-code" placeholder="000000" autoFocus
+          className={`${input} text-center tracking-[0.3em]`} />
+      )}
+      {err && <p className="text-maasai-600 text-sm mt-3">{err}</p>}
+      <button onClick={sent ? verify : send} disabled={busy} className="w-full btn-primary mt-4 disabled:opacity-60">
+        {busy ? '…' : sent ? 'Thibitisha (Verify)' : 'Tuma namba (Send code)'}
+      </button>
+    </div>
+  )
+}
+
+function NotAdmin({ email }: { email: string }) {
+  return (
+    <div className="bg-white rounded-3xl p-6 shadow-card max-w-sm mx-auto text-center">
+      <p className="text-umber-700 font-bold mb-2">Huna ruhusa (No access)</p>
+      <p className="text-umber-400 text-sm mb-4">
+        {email || 'Akaunti hii'} si msimamizi. (This account is not an admin.) Ongeza kwenye
+        {' '}(Add it to) <code>public.analytics_admins</code> — angalia (see) <code>supabase/analytics.sql</code>.
+      </p>
+      <button onClick={() => { void supabase?.auth.signOut() }}
+        className="w-full bg-white border-2 border-sand-200 text-umber-600 font-semibold py-2.5 rounded-full flex items-center justify-center gap-2">
+        <LogOut className="w-4 h-4" /> Toka (Sign out)
+      </button>
     </div>
   )
 }

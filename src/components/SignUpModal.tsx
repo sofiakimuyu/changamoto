@@ -3,7 +3,7 @@ import { X, Mail, Check, Trophy, User } from 'lucide-react'
 import { sendSignInCode, verifySignInCode, signOut, useAuth, SignUpProfile } from '../lib/auth'
 import { navigate } from '../lib/router'
 import { hasBackend } from '../lib/supabase'
-import { getPlayerName, setPlayerName, getFullName, setFullName } from '../lib/leaderboard'
+import { getPlayerName, setPlayerName, getFullName, setFullName, validatePlayerName } from '../lib/leaderboard'
 
 // Sign-up / account panel. Passwordless: the player gives their name, email and
 // a username, we email a numeric code, and typing it back ties their progress
@@ -55,6 +55,12 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
       return
     }
 
+    setBusy(true)
+    if (signingUp) {
+      const problem = await validatePlayerName(username)
+      if (problem) { setBusy(false); setError(problem); return }
+    }
+
     // Saved before the round trip so the board and profile use them straight
     // away, even if the player never finishes typing the code back.
     if (signingUp) {
@@ -62,7 +68,6 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
       setPlayerName(username)   // leaderboard display name
     }
 
-    setBusy(true)
     const { error } = await sendSignInCode(email, profile())
     setBusy(false)
     if (error) setError(error)
@@ -184,6 +189,14 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
             )}
 
             {error && <p className="text-maasai-600 text-sm mt-3">{error}</p>}
+            {signingUp && (
+              <p className="text-umber-400 text-[11px] mt-3 leading-relaxed">
+                Kwa kujisajili unakubali{' '}
+                <button type="button" className="underline font-semibold"
+                  onClick={() => { navigate('/faragha'); onClose() }}>Sera ya Faragha</button>
+                {' '}(Privacy Policy). Jina la mtumiaji na pointi zako zitaonekana hadharani.
+              </p>
+            )}
             {!hasBackend && (
               <p className="text-umber-400 text-[11px] mt-3 leading-relaxed">
                 Kumbuka: akaunti zinahitaji seva ya Supabase iunganishwe. Hadi wakati huo, kujisajili

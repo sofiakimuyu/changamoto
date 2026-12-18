@@ -114,6 +114,43 @@ export async function signOut(): Promise<void> {
   dropStoredSession()
 }
 
+/**
+ * Forget everything Changamoto keeps in this browser: results, names, device
+ * id, analytics session, the remembered member and the auth session. The next
+ * visit starts as a brand-new anonymous player.
+ */
+export function clearLocalData(): void {
+  setCachedMember(null)
+  setAuthUserId(null)
+  clearStoredSession()
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('changamoto_') || key.startsWith('takwimu_')) localStorage.removeItem(key)
+    }
+  } catch { /* ignore */ }
+}
+
+/**
+ * Permanently delete the signed-in player's account: their scores and the
+ * account itself (email, name, username) on the server — see delete_my_account
+ * in supabase/schema.sql — then this browser's local data.
+ *
+ * Needs a live session: the server only deletes the account the caller is
+ * signed in as. Local data is cleared only once the server has said yes, so a
+ * failure leaves the player signed in and able to try again.
+ */
+export async function deleteAccount(): Promise<{ error: string | null }> {
+  if (!hasBackend || !supabase) return { error: NO_BACKEND }
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) return { error: 'Ingia tena kwanza, kisha ujaribu kufuta akaunti.' }
+  const { error } = await supabase.rpc('delete_my_account')
+  if (error) return { error: error.message }
+  // The auth user is gone, so the server-side revoke would fail; just drop it.
+  void supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
+  clearLocalData()
+  return { error: null }
+}
+
 /** Drop the stored session unless someone has signed in since — a fresh
  *  session belongs to whoever just signed in, not to the sign-out that left. */
 function dropStoredSession(): void {

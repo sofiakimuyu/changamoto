@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { User, Pencil, Check, Flame, Trophy, LogOut, Mail } from 'lucide-react'
+import { User, Pencil, Check, Flame, Trophy, LogOut, Mail, Trash2 } from 'lucide-react'
 import {
   getProfileStats, getAllTimeBoard, syncPendingResults,
-  getPlayerName, setPlayerName, getFullName, GameId, ProfileStats,
+  getPlayerName, setPlayerName, validatePlayerName, getFullName, GameId, ProfileStats,
 } from '../lib/leaderboard'
-import { useAuth, signOut } from '../lib/auth'
+import { useAuth, signOut, deleteAccount, clearLocalData } from '../lib/auth'
 import { hasBackend } from '../lib/supabase'
 import { MAX_ROWS } from '../lib/wordle'
 import { navigate } from '../lib/router'
@@ -54,7 +54,11 @@ export default function ProfilePage() {
     return () => { alive = false }
   }, [tick, member?.id])
 
-  const saveName = () => {
+  const [nameError, setNameError] = useState<string | null>(null)
+  const saveName = async () => {
+    const problem = await validatePlayerName(name)
+    if (problem) { setNameError(problem); return }
+    setNameError(null)
     setPlayerName(name)
     setEditing(false)
     // Rows are append-only, so only games not yet on the board pick up the new
@@ -83,12 +87,13 @@ export default function ProfilePage() {
           </div>
           <div className="flex-1 min-w-0">
             {editing ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder="Jina la mtumiaji"
                   className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-sand-200 focus:border-ochre-400 outline-none font-semibold text-umber-700" />
                 <button onClick={saveName} className="btn-primary !px-4 !py-2 flex items-center gap-1">
                   <Check className="w-4 h-4" /> Hifadhi
                 </button>
+                {nameError && <p className="basis-full text-maasai-600 text-sm">{nameError}</p>}
               </div>
             ) : (
               <>
@@ -217,7 +222,73 @@ export default function ProfilePage() {
         </>
       )}
 
+      {!authLoading && <DataControls signedIn={!!member} onDone={() => setTick(t => t + 1)} />}
+
       {showLogin && <SignUpModal onClose={() => { setShowLogin(false); setTick(t => t + 1) }} />}
+    </div>
+  )
+}
+
+/**
+ * Erase-my-data controls. A member deletes their account on the server (email,
+ * names, every score); an anonymous player clears what this browser holds. Both
+ * ask for a second tap, since neither can be undone.
+ */
+function DataControls({ signedIn, onDone }: { signedIn: boolean; onDone: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  const run = async () => {
+    setBusy(true); setError(null)
+    if (signedIn) {
+      const { error } = await deleteAccount()
+      setBusy(false)
+      if (error) { setError(error); return }
+    } else {
+      clearLocalData()
+      setBusy(false)
+    }
+    setConfirming(false); setDone(true); onDone()
+  }
+
+  if (done) {
+    return (
+      <p className="mt-8 text-center text-savanna-600 text-sm font-semibold">
+        {signedIn ? 'Akaunti yako imefutwa.' : 'Data ya kifaa hiki imefutwa.'}
+      </p>
+    )
+  }
+
+  return (
+    <div className="mt-8 text-center">
+      {!confirming ? (
+        <button onClick={() => setConfirming(true)}
+          className="text-umber-400 text-xs font-semibold underline inline-flex items-center gap-1">
+          <Trash2 className="w-3.5 h-3.5" />
+          {signedIn ? 'Futa akaunti (Delete account)' : 'Futa data ya kifaa hiki (Clear this device\'s data)'}
+        </button>
+      ) : (
+        <div className="bg-maasai-100 rounded-2xl p-4 text-left">
+          <p className="text-maasai-700 text-sm mb-3">
+            {signedIn
+              ? 'Hii itafuta kabisa barua pepe, majina na alama zako zote kwenye ubao. Haiwezi kurudishwa. (This permanently deletes your email, names and all your scores. It cannot be undone.)'
+              : 'Hii itafuta matokeo, jina na kitambulisho kilichohifadhiwa kwenye kivinjari hiki. (This clears the results, name and id stored in this browser.)'}
+          </p>
+          {error && <p className="text-maasai-700 text-sm font-semibold mb-3">{error}</p>}
+          <div className="flex gap-2">
+            <button onClick={run} disabled={busy}
+              className="flex-1 bg-maasai-600 text-white font-semibold py-2.5 rounded-full disabled:opacity-60">
+              {busy ? 'Inafuta…' : 'Ndiyo, futa'}
+            </button>
+            <button onClick={() => { setConfirming(false); setError(null) }} disabled={busy}
+              className="flex-1 bg-white border-2 border-sand-200 text-umber-600 font-semibold py-2.5 rounded-full">
+              Ghairi
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

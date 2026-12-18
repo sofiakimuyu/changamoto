@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { Trophy, Pencil, Check, Flame } from 'lucide-react'
 import {
   getDailyBoard, getAllTimeBoard, syncPendingResults,
-  getPlayerName, setPlayerName, getPlayerStats, Board, LeaderRow,
+  getPlayerName, setPlayerName, validatePlayerName, getPlayerStats, Board, LeaderRow,
 } from '../lib/leaderboard'
 import { hasBackend } from '../lib/supabase'
 import { getDayIndex } from '../lib/wordle'
@@ -85,7 +85,11 @@ export default function LeaderboardPage() {
     return () => { alive = false }
   }, [day, tick])
 
-  const saveName = () => {
+  const [nameError, setNameError] = useState<string | null>(null)
+  const saveName = async () => {
+    const problem = await validatePlayerName(name)
+    if (problem) { setNameError(problem); return }
+    setNameError(null)
     setPlayerName(name)
     setEditing(false)
     // Publish anything not yet on the board under the new name (rows are
@@ -108,10 +112,11 @@ export default function LeaderboardPage() {
       <div className="bg-white rounded-3xl p-5 shadow-card mb-5">
         <div className="flex items-center justify-between mb-4">
           {editing ? (
-            <div className="flex items-center gap-2 flex-1">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
               <input value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder="Jina lako"
                 className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-sand-200 focus:border-ochre-400 outline-none font-semibold text-umber-700"/>
               <button onClick={saveName} className="btn-primary !px-4 !py-2 flex items-center gap-1"><Check className="w-4 h-4"/> Hifadhi</button>
+              {nameError && <p className="basis-full text-maasai-600 text-sm">{nameError}</p>}
             </div>
           ) : (
             <div className="flex items-center gap-2">
