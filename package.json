@@ -1,7 +1,7 @@
 {
   "name": "changamoto",
   "version": "1.0.0",
-  "description": "Fumbo — Daily Swahili word puzzle",
+  "description": "Fumbo — Fumbo la maneno la Kiswahili la kila siku",
   "private": true,
   "type": "module",
   "scripts": {

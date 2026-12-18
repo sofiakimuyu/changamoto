@@ -44,8 +44,8 @@ def og_image():
         lh = bbox[3] - bbox[1]
         d.text((x + (tile - lw) / 2, y0 + (tile - lh) / 2 - bbox[1]), ch, font=letter_font, fill="white")
 
-    centered(d, 320, "Daily Swahili word puzzle", ImageFont.truetype(FONT_BLACK, 52), UMBER, W)
-    centered(d, 400, "Neno moja kwa siku · One new word every day", ImageFont.truetype(FONT_BOLD, 32), UMBER_SOFT, W)
+    centered(d, 320, "Fumbo la maneno la Kiswahili", ImageFont.truetype(FONT_BLACK, 52), UMBER, W)
+    centered(d, 400, "Neno moja jipya kila siku", ImageFont.truetype(FONT_BOLD, 32), UMBER_SOFT, W)
     centered(d, 520, "tatuafumbo.com", ImageFont.truetype(FONT_BOLD, 30), "#BF6E19", W)
 
     img.save(PUBLIC / "og-image.png", optimize=True)

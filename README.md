@@ -1,4 +1,6 @@
-# Fumbo — Daily Swahili word puzzle
+# Fumbo — Fumbo la maneno la Kiswahili la kila siku
+
+*A daily Swahili word puzzle.*
 
 A daily Swahili word puzzle and a small arcade of Swahili word games, built with
 Vite + React + TypeScript + Tailwind. (The repository is still named
