@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Trophy, BookOpen, Flag, Grid3x3, User, LogIn } from 'lucide-react'
 import { navigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
+import { useT } from '../lib/i18n'
 import HowToPlay from './HowToPlay'
 import SignUpModal from './SignUpModal'
 
@@ -23,6 +24,7 @@ export default function Nav() {
   const [showLogin, setShowLogin] = useState(false)
   // A member gets their profile in the top bar; everyone else gets the way in.
   const { member, loading } = useAuth()
+  const t = useT()
 
   return (
     <>
@@ -37,15 +39,15 @@ export default function Nav() {
             {/* Hidden until the session is known, so the bar doesn't flash the
                 wrong option to a signed-in player on load. */}
             {(member || !loading) && (member
-              ? <NavButton onClick={() => navigate('/profile')} icon={<User className="w-4 h-4"/>} label="Wasifu" />
-              : <NavButton onClick={() => setShowLogin(true)} icon={<LogIn className="w-4 h-4"/>} label="Ingia" />
+              ? <NavButton onClick={() => navigate('/profile')} icon={<User className="w-4 h-4"/>} label={t('Wasifu', 'Profile')} />
+              : <NavButton onClick={() => setShowLogin(true)} icon={<LogIn className="w-4 h-4"/>} label={t('Ingia', 'Sign in')} />
             )}
-            <NavButton onClick={() => navigate('/games')} icon={<Grid3x3 className="w-4 h-4"/>} label="Michezo zaidi" />
-            <NavButton onClick={() => navigate('/leaderboard')} icon={<Trophy className="w-4 h-4"/>} label="Viongozi" />
-            <NavButton onClick={() => setShowRules(true)} icon={<BookOpen className="w-4 h-4"/>} label="Jinsi ya kucheza" />
+            <NavButton onClick={() => navigate('/games')} icon={<Grid3x3 className="w-4 h-4"/>} label={t('Michezo zaidi', 'More games')} />
+            <NavButton onClick={() => navigate('/leaderboard')} icon={<Trophy className="w-4 h-4"/>} label={t('Viongozi', 'Leaderboard')} />
+            <NavButton onClick={() => setShowRules(true)} icon={<BookOpen className="w-4 h-4"/>} label={t('Jinsi ya kucheza', 'How to play')} />
             <a href={REPORT_URL} target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-2 sm:px-3 py-2 rounded-full text-umber-600 hover:bg-sand-200 active:scale-95 transition-all text-sm font-semibold">
-              <Flag className="w-4 h-4"/><span className="hidden lg:inline whitespace-nowrap">Ripoti tatizo</span>
+              <Flag className="w-4 h-4"/><span className="hidden lg:inline whitespace-nowrap">{t('Ripoti tatizo', 'Report a problem')}</span>
             </a>
           </nav>
         </div>

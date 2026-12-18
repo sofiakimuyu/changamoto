@@ -1,8 +1,10 @@
 import { ShieldCheck } from 'lucide-react'
 import { PRIVACY_CONTACT_EMAIL, PRIVACY_UPDATED } from '../lib/site'
 import { navigate } from '../lib/router'
+import { useLang } from '../lib/i18n'
 
-// Privacy policy, Swahili first with English beneath each section. It describes
+// Privacy policy, written in Swahili and English; the page shows the one that
+// matches the interface language. Update both together. It describes
 // what the code actually collects — keep it in step with src/lib/analytics.ts,
 // src/lib/auth.ts, src/lib/leaderboard.ts and supabase/*.sql. Have it reviewed
 // by someone qualified before relying on it legally.
@@ -50,7 +52,6 @@ const SECTIONS: Section[] = [
       <ul className="list-disc pl-5 space-y-1">
         <li><strong>Supabase</strong> — huhifadhi akaunti, alama na takwimu, na hutuma barua pepe za kuingia.</li>
         <li><strong>GitHub Pages</strong> — huhifadhi tovuti; kama tovuti zote, huona anwani yako ya IP unapotembelea.</li>
-        <li><strong>Google Fonts</strong> — hutoa herufi za tovuti; Google huona anwani yako ya IP inapopakia herufi.</li>
       </ul>
     ),
     en: 'Services we use',
@@ -58,7 +59,6 @@ const SECTIONS: Section[] = [
       <ul className="list-disc pl-5 space-y-1">
         <li><strong>Supabase</strong> — stores accounts, scores and statistics, and sends sign-in emails.</li>
         <li><strong>GitHub Pages</strong> — hosts the site; like any web host it sees your IP address when you visit.</li>
-        <li><strong>Google Fonts</strong> — serves the site's font; Google sees your IP address when it loads.</li>
       </ul>
     ),
   },
@@ -93,30 +93,29 @@ const SECTIONS: Section[] = [
 ]
 
 export default function PrivacyPage() {
+  const en = useLang() === 'en'
   return (
     <div className="max-w-2xl mx-auto px-4 pt-6 pb-16">
       <div className="flex items-center gap-2 mb-1">
         <ShieldCheck className="w-6 h-6 text-ochre-500" />
-        <h1 className="text-3xl font-black text-umber-700">Sera ya Faragha</h1>
+        <h1 className="text-3xl font-black text-umber-700">{en ? 'Privacy Policy' : 'Sera ya Faragha'}</h1>
       </div>
-      <p className="text-umber-400 text-sm mb-6">Privacy Policy · Imesasishwa (Updated) {PRIVACY_UPDATED}</p>
+      <p className="text-umber-400 text-sm mb-6">{en ? 'Updated' : 'Imesasishwa'} {PRIVACY_UPDATED}</p>
 
       <div className="space-y-4">
         {SECTIONS.map(s => (
           <section key={s.en} className="bg-white rounded-3xl p-5 shadow-card text-sm leading-relaxed">
-            <h2 className="font-black text-umber-700 mb-2">{s.sw}</h2>
-            <div className="text-umber-600 mb-4">{s.swBody}</div>
-            <h3 className="font-bold text-umber-500 mb-2">{s.en}</h3>
-            <div className="text-umber-500">{s.enBody}</div>
+            <h2 className="font-black text-umber-700 mb-2">{en ? s.en : s.sw}</h2>
+            <div className="text-umber-600">{en ? s.enBody : s.swBody}</div>
           </section>
         ))}
 
         {PRIVACY_CONTACT_EMAIL && (
           <section className="bg-white rounded-3xl p-5 shadow-card text-sm leading-relaxed">
-            <h2 className="font-black text-umber-700 mb-2">Wasiliana nasi · Contact</h2>
+            <h2 className="font-black text-umber-700 mb-2">{en ? 'Contact us' : 'Wasiliana nasi'}</h2>
             <p className="text-umber-600">
               <a className="underline font-semibold" href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>
-              {' '}— tutajibu ndani ya siku 30. (We reply within 30 days.)
+              {en ? ' — we reply within 30 days.' : ' — tutajibu ndani ya siku 30.'}
             </p>
           </section>
         )}

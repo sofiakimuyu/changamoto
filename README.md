@@ -243,6 +243,44 @@ Events tie to a stable per-device `client_id` (a "user") and a rotating
 3. Open `<your-site>/admin.html`, sign in with that email, and view the
    dashboard. The admin page won't create accounts, only sign existing ones in.
 
+## Language
+
+The interface is Swahili by default, with a **Lugha / Language** switch on the
+profile page (**Wasifu**), remembered per browser. Only the interface switches; the games, words and
+example sentences stay Swahili, and game names ("Neno la Leo", "Tafuta Maneno")
+are the same in both.
+
+Strings are written inline as pairs, so there is no separate translation file
+to keep in sync — see [`src/lib/i18n.ts`](src/lib/i18n.ts):
+
+```tsx
+const t = useT()
+<h1>{t('Viongozi', 'Leaderboard')}</h1>
+```
+
+Use `tr(sw, en)` in non-component code. The internal stats page
+(`admin.html`) stays bilingual on one screen.
+
+## Sharing, search and install
+
+- **Link previews**: `index.html` carries Open Graph / Twitter tags pointing at
+  [`public/og-image.png`](public/og-image.png), so a link shared on WhatsApp, X
+  or Facebook shows a card. Regenerate the image and the app icons with
+  `python3 scripts/make-images.py` (needs Pillow).
+- **Search**: [`public/robots.txt`](public/robots.txt) (keeps `admin.html` out)
+  and [`public/sitemap.xml`](public/sitemap.xml). The game uses hash routes, so
+  search engines see one page.
+- **Install**: [`public/manifest.webmanifest`](public/manifest.webmanifest) lets
+  players add the site to their home screen.
+
+## Performance
+
+Only the 5-letter home game loads up front. The 3/4/6-letter word lists, the
+word search and pair match vocabulary, and the other pages are split into their
+own files and load when opened (`React.lazy` in `src/App.tsx`; word data in
+`src/lib/wordle5.ts` and `src/lib/wordleVariants.ts`). The Inter font is served
+from the site itself (`@fontsource-variable/inter`), not Google Fonts.
+
 ## Develop
 
 ```bash

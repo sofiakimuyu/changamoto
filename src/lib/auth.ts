@@ -18,8 +18,13 @@ import {
   supabase, hasBackend, setAuthUserId, getCachedMember, setCachedMember,
   clearStoredSession, onMemberChange, Member,
 } from './supabase'
+import { tr } from './i18n'
 
-const NO_BACKEND = 'Accounts are not connected yet. Add the Supabase backend to enable sign-up.'
+/** Read at call time so the message follows the interface language. */
+const noBackend = (): string => tr(
+  'Akaunti bado hazijaunganishwa. Ongeza seva ya Supabase ili kuwezesha usajili.',
+  'Accounts are not connected yet. Add the Supabase backend to enable sign-up.',
+)
 
 /** What a new player tells us about themselves when creating an account. */
 export interface SignUpProfile {
@@ -45,7 +50,7 @@ export interface SignUpProfile {
 export async function sendSignInCode(
   email: string, profile?: SignUpProfile,
 ): Promise<{ error: string | null }> {
-  if (!hasBackend || !supabase) return { error: NO_BACKEND }
+  if (!hasBackend || !supabase) return { error: noBackend() }
   const { error } = await supabase.auth.signInWithOtp({
     email: email.trim(),
     options: profile
@@ -65,7 +70,7 @@ export async function sendSignInCode(
 export async function verifySignInCode(
   email: string, code: string, profile?: SignUpProfile,
 ): Promise<{ error: string | null }> {
-  if (!hasBackend || !supabase) return { error: NO_BACKEND }
+  if (!hasBackend || !supabase) return { error: noBackend() }
   const { error } = await supabase.auth.verifyOtp({
     email: email.trim(),
     token: code.trim(),
@@ -140,9 +145,9 @@ export function clearLocalData(): void {
  * failure leaves the player signed in and able to try again.
  */
 export async function deleteAccount(): Promise<{ error: string | null }> {
-  if (!hasBackend || !supabase) return { error: NO_BACKEND }
+  if (!hasBackend || !supabase) return { error: noBackend() }
   const { data } = await supabase.auth.getSession()
-  if (!data.session) return { error: 'Ingia tena kwanza, kisha ujaribu kufuta akaunti.' }
+  if (!data.session) return { error: tr('Ingia tena kwanza, kisha ujaribu kufuta akaunti.', 'Please sign in again first, then try deleting your account.') }
   const { error } = await supabase.rpc('delete_my_account')
   if (error) return { error: error.message }
   // The auth user is gone, so the server-side revoke would fail; just drop it.

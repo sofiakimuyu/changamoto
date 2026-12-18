@@ -5,6 +5,7 @@ import { generateWordSearch, getCellsBetween, seededShuffle } from '../lib/words
 import { getDayIndex } from '../lib/wordle'
 import { recordResult, submitResult, pointsForWordSearch } from '../lib/leaderboard'
 import WinSheet from './WinSheet'
+import { useT } from '../lib/i18n'
 
 const ALL_WORDS = VOCAB_CATEGORIES.flatMap(c => c.words)
 
@@ -17,6 +18,7 @@ function formatTime(seconds: number): string {
 
 export default function WordSearch() {
   const dayIdx = getDayIndex()
+  const t = useT()
 
   const WS_TARGET = 15
   // Draw a larger candidate pool than the target so placement reliably fills 15.
@@ -93,27 +95,29 @@ export default function WordSearch() {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h2 className="text-2xl font-black text-umber-700">Tafuta Maneno</h2>
-          <p className="text-umber-400 text-sm">Tafuta-maneno ya kila siku</p>
+          <p className="text-umber-400 text-sm">{t('Tafuta-maneno ya kila siku', 'The daily word search')}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
           <span className="flex items-center gap-1 font-black text-umber-700 tabular-nums">
             <Clock className="w-4 h-4 text-umber-400"/>{formatTime(finalSeconds)}
           </span>
-          <span className="text-sm font-bold text-umber-400">{wsFound.length}/{wsWordList.length} yamepatikana</span>
+          <span className="text-sm font-bold text-umber-400">{t(`${wsFound.length}/${wsWordList.length} yamepatikana`, `${wsFound.length}/${wsWordList.length} found`)}</span>
         </div>
       </div>
 
       {allFound ? (
         <div className="text-center py-10">
           <div className="text-6xl mb-4">🔤</div>
-          <h3 className="text-2xl font-black text-umber-700 mb-2">Umepata maneno yote!</h3>
-          <p className="text-umber-400 mb-2">Umeyapata maneno yote!</p>
+          <h3 className="text-2xl font-black text-umber-700 mb-2">{t('Umepata maneno yote!', 'You found every word!')}</h3>
+          <p className="text-umber-400 mb-2">{t('Umeyapata maneno yote!', 'All the words are found!')}</p>
           <p className="text-umber-600 font-bold mb-6">
-            Muda: {formatTime(finalSeconds)} · Pointi: {points}
+            {t('Muda', 'Time')}: {formatTime(finalSeconds)} · {t('Pointi', 'Points')}: {points}
           </p>
           {showWin && (
-            <WinSheet emoji="🔤" title="Umeshinda!"
-              subtitle={`Maneno ${wsWordList.length}/${wsWordList.length} · ${formatTime(finalSeconds)} · Pointi ${points}`}
+            <WinSheet emoji="🔤" title={t('Umeshinda!', 'You won!')}
+              subtitle={t(
+                `Maneno ${wsWordList.length}/${wsWordList.length} · ${formatTime(finalSeconds)} · Pointi ${points}`,
+                `Words ${wsWordList.length}/${wsWordList.length} · ${formatTime(finalSeconds)} · ${points} points`)}
               shareText={`Changamoto · Tafuta Maneno · ${formatTime(finalSeconds)} · ${points} pointi`}
               onClose={() => setShowWin(false)} />
           )}

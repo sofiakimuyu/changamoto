@@ -6,6 +6,7 @@ import {
 } from '../lib/leaderboard'
 import { hasBackend } from '../lib/supabase'
 import { getDayIndex } from '../lib/wordle'
+import { useLang, useT } from '../lib/i18n'
 
 const EMPTY_BOARD: Board = { rows: [], playerRank: null, source: 'shared', error: null }
 
@@ -35,6 +36,7 @@ function RankList({ rows, playerRank }: { rows: LeaderRow[]; playerRank: number 
 }
 
 function Row({ rank, label, row }: { rank: number; label: string; row: LeaderRow }) {
+  const t = useT()
   return (
     <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${
       row.isPlayer ? 'bg-ochre-100 border-2 border-ochre-300' : 'bg-white shadow-soft'
@@ -42,7 +44,7 @@ function Row({ rank, label, row }: { rank: number; label: string; row: LeaderRow
       <div className={`w-8 text-center font-black ${rank <= 3 ? 'text-lg' : 'text-umber-400 text-sm'}`}>{label}</div>
       <div className="flex-1 min-w-0">
         <p className={`font-bold truncate ${row.isPlayer ? 'text-ochre-700' : 'text-umber-700'}`}>
-          {row.name}{row.isPlayer && ' (wewe)'}
+          {row.name}{row.isPlayer && row.name !== t('Wewe', 'You') && t(' (wewe)', ' (you)')}
         </p>
         <p className="text-umber-400 text-xs">{row.detail}</p>
       </div>
@@ -52,6 +54,8 @@ function Row({ rank, label, row }: { rank: number; label: string; row: LeaderRow
 }
 
 export default function LeaderboardPage() {
+  const t = useT()
+  const lang = useLang()
   const [tab, setTab] = useState<Tab>('today')
   const [name, setName] = useState(getPlayerName())
   const [editing, setEditing] = useState(getPlayerName() === '')
@@ -83,7 +87,7 @@ export default function LeaderboardPage() {
       })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [day, tick])
+  }, [day, tick, lang]) // lang: row details are built in lib code at fetch time
 
   const [nameError, setNameError] = useState<string | null>(null)
   const saveName = async () => {
@@ -104,55 +108,55 @@ export default function LeaderboardPage() {
     <div className="max-w-2xl mx-auto px-4 pt-6 pb-16">
       <div className="flex items-center gap-2 mb-1">
         <Trophy className="w-6 h-6 text-ochre-500"/>
-        <h1 className="text-3xl font-black text-umber-700">Viongozi</h1>
+        <h1 className="text-3xl font-black text-umber-700">{t('Viongozi', 'Leaderboard')}</h1>
       </div>
-      <p className="text-umber-400 text-sm mb-5">Nafasi yako kwenye michezo ya leo</p>
+      <p className="text-umber-400 text-sm mb-5">{t('Nafasi yako kwenye michezo ya leo', "Your standing in today's games")}</p>
 
       {/* Player name + stats */}
       <div className="bg-white rounded-3xl p-5 shadow-card mb-5">
         <div className="flex items-center justify-between mb-4">
           {editing ? (
             <div className="flex flex-wrap items-center gap-2 flex-1">
-              <input value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder="Jina lako"
+              <input value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder={t('Jina lako', 'Your name')}
                 className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-sand-200 focus:border-ochre-400 outline-none font-semibold text-umber-700"/>
-              <button onClick={saveName} className="btn-primary !px-4 !py-2 flex items-center gap-1"><Check className="w-4 h-4"/> Hifadhi</button>
+              <button onClick={saveName} className="btn-primary !px-4 !py-2 flex items-center gap-1"><Check className="w-4 h-4"/> {t('Hifadhi', 'Save')}</button>
               {nameError && <p className="basis-full text-maasai-600 text-sm">{nameError}</p>}
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <p className="font-black text-umber-700 text-lg">{getPlayerName() || 'Wewe'}</p>
-              <button onClick={() => setEditing(true)} className="text-umber-400"><Pencil className="w-4 h-4"/></button>
+              <p className="font-black text-umber-700 text-lg">{getPlayerName() || t('Wewe', 'You')}</p>
+              <button onClick={() => setEditing(true)} className="text-umber-400" aria-label={t('Badilisha jina', 'Change name')}><Pencil className="w-4 h-4"/></button>
             </div>
           )}
         </div>
         <div className="grid grid-cols-4 gap-2 text-center">
-          <Stat label="Michezo" value={stats.played} />
-          <Stat label="Ushindi %" value={`${stats.winRate}`} />
-          <Stat label="Pointi" value={stats.totalPoints} />
-          <Stat label="Mfululizo" value={stats.currentStreak} icon={<Flame className="w-3.5 h-3.5 text-maasai-500 inline"/>} />
+          <Stat label={t('Michezo', 'Played')} value={stats.played} />
+          <Stat label={t('Ushindi %', 'Win %')} value={`${stats.winRate}`} />
+          <Stat label={t('Pointi', 'Points')} value={stats.totalPoints} />
+          <Stat label={t('Mfululizo', 'Streak')} value={stats.currentStreak} icon={<Flame className="w-3.5 h-3.5 text-maasai-500 inline"/>} />
         </div>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 mb-4 bg-sand-200 rounded-full p-1">
-        {(['today', 'alltime'] as Tab[]).map(t => (
-          <button key={t} onClick={() => setTab(t)}
+        {(['today', 'alltime'] as Tab[]).map(k => (
+          <button key={k} onClick={() => setTab(k)}
             className={`flex-1 py-2.5 rounded-full font-bold text-sm transition-all ${
-              tab === t ? 'bg-white text-umber-700 shadow-soft' : 'text-umber-400'
+              tab === k ? 'bg-white text-umber-700 shadow-soft' : 'text-umber-400'
             }`}>
-            {t === 'today' ? 'Leo' : 'Wakati wote'}
+            {k === 'today' ? t('Leo', 'Today') : t('Wakati wote', 'All time')}
           </button>
         ))}
       </div>
 
       {board.playerRank && (
         <div className="text-center mb-4 text-umber-500 text-sm">
-          Uko nafasi ya <strong className="text-ochre-600">#{board.playerRank}</strong> {tab === 'today' ? 'leo' : 'msimu huu'}
+          {t('Uko nafasi ya', "You're ranked")} <strong className="text-ochre-600">#{board.playerRank}</strong> {tab === 'today' ? t('leo', 'today') : t('msimu huu', 'this season')}
         </div>
       )}
       {tab === 'today' && !daily.playerRank && (
         <div className="text-center mb-4 text-umber-400 text-sm bg-sand-200 rounded-2xl py-3 px-4">
-          Cheza mchezo wowote wa leo ili ujiunge na ubao.
+          {t('Cheza mchezo wowote wa leo ili ujiunge na ubao.', "Play any of today's games to join the board.")}
         </div>
       )}
 
@@ -160,7 +164,7 @@ export default function LeaderboardPage() {
           the player would just never appear on the board. */}
       {syncError && (
         <div className="mb-4 text-center text-sm bg-red-100 border border-red-300 text-red-700 rounded-2xl py-3 px-4">
-          Alama yako haikuweza kutumwa kwenye ubao wa pamoja. Tutajaribu tena utakapofungua ukurasa huu.
+          {t('Alama yako haikuweza kutumwa kwenye ubao wa pamoja. Tutajaribu tena utakapofungua ukurasa huu.', "Your score couldn't be sent to the shared board. We'll try again next time you open this page.")}
         </div>
       )}
 
@@ -168,17 +172,18 @@ export default function LeaderboardPage() {
           say so, rather than let it look like they're the only one playing. */}
       {!loading && board.error && board.rows.length > 0 && (
         <div className="mb-4 text-center text-sm bg-sand-200 text-umber-600 rounded-2xl py-3 px-4">
-          Imeshindikana kupakia ubao wa pamoja — unaona alama zako tu kwa sasa. Jaribu tena baadaye.
+          {t('Imeshindikana kupakia ubao wa pamoja — unaona alama zako tu kwa sasa. Jaribu tena baadaye.',
+            "Couldn't load the shared leaderboard — you're only seeing your own scores for now. Try again later.")}
         </div>
       )}
 
       {loading ? (
-        <div className="text-center text-umber-400 text-sm py-10">Inapakia viongozi…</div>
+        <div className="text-center text-umber-400 text-sm py-10">{t('Inapakia viongozi…', 'Loading leaderboard…')}</div>
       ) : board.rows.length === 0 ? (
         <div className="text-center text-umber-400 text-sm bg-white rounded-2xl py-8 px-4 shadow-soft">
           {board.error
-            ? 'Imeshindikana kupakia ubao wa viongozi. Angalia mtandao kisha jaribu tena.'
-            : 'Bado hakuna alama — kuwa wa kwanza kwenye ubao!'}
+            ? t('Imeshindikana kupakia ubao wa viongozi. Angalia mtandao kisha jaribu tena.', "Couldn't load the leaderboard. Check your connection and try again.")
+            : t('Bado hakuna alama — kuwa wa kwanza kwenye ubao!', 'No scores yet — be the first on the board!')}
         </div>
       ) : (
         <RankList rows={board.rows} playerRank={board.playerRank} />
@@ -186,8 +191,8 @@ export default function LeaderboardPage() {
 
       <p className="text-umber-300 text-[11px] text-center mt-6 leading-relaxed">
         {hasBackend && board.source === 'shared'
-          ? 'Alama zinashirikiwa moja kwa moja kwa wachezaji wote. Utaonekana ukimaliza Neno la Leo la leo.'
-          : 'Alama zako zimehifadhiwa kwenye kifaa hiki.'}
+          ? t('Alama zinashirikiwa moja kwa moja kwa wachezaji wote. Utaonekana ukimaliza Neno la Leo la leo.', "Scores are shared live with all players. You'll appear once you finish today's Neno la Leo.")
+          : t('Alama zako zimehifadhiwa kwenye kifaa hiki.', 'Your scores are saved on this device.')}
       </p>
     </div>
   )

@@ -3,6 +3,8 @@ import { Share2, Grid3x3, Trophy } from 'lucide-react'
 import { navigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
 import { playWin } from '../lib/sound'
+import { useT } from '../lib/i18n'
+import NextWordCountdown from './NextWordCountdown'
 import Confetti from './Confetti'
 import SignUpModal from './SignUpModal'
 
@@ -21,6 +23,7 @@ export default function WinSheet({ emoji, title, subtitle, shareText, onClose }:
   // `loading` matters here: until the session is known we must not assume the
   // player is a stranger and prompt them to sign up.
   const { member, loading: authLoading } = useAuth()
+  const t = useT()
   const [showSignup, setShowSignup] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -37,8 +40,8 @@ export default function WinSheet({ emoji, title, subtitle, shareText, onClose }:
     } catch { /* cancelled — fall through to clipboard */ }
     try {
       await navigator.clipboard.writeText(`${shareText}\n${url}`)
-      flash('Imenakiliwa')
-    } catch { flash('Kushiriki hakutumiki') }
+      flash(t('Imenakiliwa', 'Copied'))
+    } catch { flash(t('Kushiriki hakutumiki', 'Sharing isn’t available')) }
   }
 
   return (
@@ -65,11 +68,13 @@ export default function WinSheet({ emoji, title, subtitle, shareText, onClose }:
             <p className="text-umber-400 text-sm">{subtitle}</p>
           </div>
 
+          <NextWordCountdown />
+
           {/* Finish options: Share · Sign up · Leaderboard · Play more games */}
           <div className="space-y-2.5">
             <button onClick={share}
               className="w-full flex items-center justify-center gap-2 py-4 rounded-full font-bold btn-primary">
-              <Share2 className="w-5 h-5"/> Shiriki
+              <Share2 className="w-5 h-5"/> {t('Shiriki', 'Share')}
             </button>
             {/* Signing up is only offered to someone who isn't a member yet.
                 A member — or a session still being restored — goes straight to
@@ -77,7 +82,7 @@ export default function WinSheet({ emoji, title, subtitle, shareText, onClose }:
             {!member && !authLoading && (
               <button onClick={() => setShowSignup(true)}
                 className="w-full flex items-center justify-center gap-2 py-4 rounded-full font-bold bg-cobalt-500 text-white active:scale-95 transition-transform">
-                <Trophy className="w-5 h-5"/> Jisajili kufuatilia maendeleo
+                <Trophy className="w-5 h-5"/> {t('Jisajili kufuatilia maendeleo', 'Sign up to track your progress')}
               </button>
             )}
             <button onClick={() => navigate('/leaderboard')}
@@ -86,11 +91,11 @@ export default function WinSheet({ emoji, title, subtitle, shareText, onClose }:
                   ? 'font-bold bg-cobalt-500 text-white'
                   : 'font-semibold bg-white border-2 border-sand-200 text-umber-600'
               }`}>
-              <Trophy className="w-5 h-5"/> Tazama ubao wa viongozi
+              <Trophy className="w-5 h-5"/> {t('Tazama ubao wa viongozi', 'View the leaderboard')}
             </button>
             <button onClick={() => navigate('/games')}
               className="w-full flex items-center justify-center gap-2 py-4 rounded-full font-semibold bg-white border-2 border-sand-200 text-umber-600 active:scale-95 transition-transform">
-              <Grid3x3 className="w-5 h-5"/> Cheza michezo zaidi
+              <Grid3x3 className="w-5 h-5"/> {t('Cheza michezo zaidi', 'Play more games')}
             </button>
           </div>
         </div>

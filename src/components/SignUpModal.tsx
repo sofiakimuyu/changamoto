@@ -4,6 +4,7 @@ import { sendSignInCode, verifySignInCode, signOut, useAuth, SignUpProfile } fro
 import { navigate } from '../lib/router'
 import { hasBackend } from '../lib/supabase'
 import { getPlayerName, setPlayerName, getFullName, setFullName, validatePlayerName } from '../lib/leaderboard'
+import { useT } from '../lib/i18n'
 
 // Sign-up / account panel. Passwordless: the player gives their name, email and
 // a username, we email a numeric code, and typing it back ties their progress
@@ -31,6 +32,7 @@ function suggestUsername(name: string): string {
 
 export default function SignUpModal({ onClose }: { onClose: () => void }) {
   const { member } = useAuth()
+  const t = useT()
   const [mode, setMode] = useState<'signup' | 'signin'>('signup')
   const [fullName, setFullNameField] = useState(getFullName())
   const [email, setEmail] = useState('')
@@ -48,10 +50,10 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
 
   const submit = async () => {
     setError(null)
-    if (signingUp && fullName.trim().length < 2) { setError('Weka jina lako kamili.'); return }
-    if (!/^\S+@\S+\.\S+$/.test(email)) { setError('Weka anwani sahihi ya barua pepe.'); return }
+    if (signingUp && fullName.trim().length < 2) { setError(t('Weka jina lako kamili.', 'Enter your full name.')); return }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setError(t('Weka anwani sahihi ya barua pepe.', 'Enter a valid email address.')); return }
     if (signingUp && !USERNAME_RE.test(username.trim())) {
-      setError('Jina la mtumiaji liwe herufi 3 hadi 20 — herufi, namba, nukta, kistari au mstari chini.')
+      setError(t('Jina la mtumiaji liwe herufi 3 hadi 20 — herufi, namba, nukta, kistari au mstari chini.', 'Usernames are 3 to 20 characters — letters, numbers, dots, hyphens or underscores.'))
       return
     }
 
@@ -78,11 +80,11 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
   // branch, so there's nothing to set here beyond clearing the busy flag.
   const verify = async () => {
     setError(null)
-    if (!/^\d{6,10}$/.test(code.trim())) { setError('Weka namba ya kuingia uliyotumiwa.'); return }
+    if (!/^\d{6,10}$/.test(code.trim())) { setError(t('Weka namba ya kuingia uliyotumiwa.', 'Enter the sign-in code we sent you.')); return }
     setBusy(true)
     const { error } = await verifySignInCode(email, code, profile())
     setBusy(false)
-    if (error) setError('Namba si sahihi au imepitwa na wakati. Jaribu tena.')
+    if (error) setError(t('Namba si sahihi au imepitwa na wakati. Jaribu tena.', 'That code is wrong or has expired. Try again.'))
   }
 
   const switchMode = (next: 'signup' | 'signin') => { setMode(next); setError(null) }
@@ -94,10 +96,10 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
           <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-ochre-500" />
             <h3 className="text-xl font-black text-umber-700">
-              {member ? 'Fuatilia maendeleo yako' : signingUp ? 'Fungua akaunti' : 'Ingia kwenye akaunti'}
+              {member ? t('Fuatilia maendeleo yako', 'Track your progress') : signingUp ? t('Fungua akaunti', 'Create an account') : t('Ingia kwenye akaunti', 'Sign in to your account')}
             </h3>
           </div>
-          <button onClick={onClose} className="text-umber-400"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} className="text-umber-400" aria-label={t('Funga', 'Close')}><X className="w-5 h-5" /></button>
         </div>
 
         {member ? (
@@ -106,16 +108,16 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
             <div className="w-14 h-14 rounded-full bg-savanna-100 flex items-center justify-center mx-auto mb-3">
               <Check className="w-7 h-7 text-savanna-600" />
             </div>
-            <p className="text-umber-700 font-bold">Umeingia</p>
+            <p className="text-umber-700 font-bold">{t('Umeingia', 'Signed in')}</p>
             <p className="text-umber-400 text-sm mb-5">{member.email}</p>
-            <p className="text-umber-500 text-sm mb-5">Alama na mfululizo wako vimehifadhiwa kwenye akaunti yako na vinahesabika kwenye ubao wa viongozi.</p>
+            <p className="text-umber-500 text-sm mb-5">{t('Alama na mfululizo wako vimehifadhiwa kwenye akaunti yako na vinahesabika kwenye ubao wa viongozi.', 'Your scores and streak are saved to your account and count on the leaderboard.')}</p>
             <button onClick={() => { navigate('/profile'); onClose() }}
               className="w-full btn-primary mb-2 flex items-center justify-center gap-2">
-              <User className="w-4 h-4" /> Wasifu wangu
+              <User className="w-4 h-4" /> {t('Wasifu wangu', 'My profile')}
             </button>
             <button onClick={() => { signOut(); onClose() }}
               className="w-full bg-white border-2 border-sand-200 text-umber-600 font-semibold py-3 rounded-full">
-              Toka
+              {t('Toka', 'Sign out')}
             </button>
           </div>
         ) : stage === 'code' ? (
@@ -124,9 +126,9 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
             <div className="w-14 h-14 rounded-full bg-cobalt-100 flex items-center justify-center mx-auto mb-3">
               <Mail className="w-7 h-7 text-cobalt-500" />
             </div>
-            <p className="text-umber-700 font-bold text-center mb-1">Angalia barua pepe yako</p>
+            <p className="text-umber-700 font-bold text-center mb-1">{t('Angalia barua pepe yako', 'Check your email')}</p>
             <p className="text-umber-400 text-sm text-center mb-4">
-              Tumetuma namba ya kuingia kwa <strong>{email}</strong>.
+              {t('Tumetuma namba ya kuingia kwa', 'We sent a sign-in code to')} <strong>{email}</strong>.
             </p>
 
             <input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
@@ -139,11 +141,11 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
 
             <button onClick={verify} disabled={busy}
               className="w-full btn-primary mt-4 flex items-center justify-center gap-2 disabled:opacity-60">
-              <Check className="w-4 h-4" /> {busy ? 'Inathibitisha…' : 'Thibitisha'}
+              <Check className="w-4 h-4" /> {busy ? t('Inathibitisha…', 'Checking…') : t('Thibitisha', 'Confirm')}
             </button>
             <button onClick={() => { setStage('form'); setError(null) }} disabled={busy}
               className="w-full text-umber-400 text-sm mt-3 font-semibold disabled:opacity-60">
-              Badilisha barua pepe au utume tena
+              {t('Badilisha barua pepe au utume tena', 'Change email or resend')}
             </button>
           </div>
         ) : (
@@ -151,67 +153,67 @@ export default function SignUpModal({ onClose }: { onClose: () => void }) {
           <>
             <p className="text-umber-500 text-sm mb-4">
               {signingUp
-                ? 'Hifadhi mfululizo wako na upande juu kwenye ubao wa viongozi. Hakuna nywila — tutakutumia namba ya kuingia kwa barua pepe.'
-                : 'Karibu tena. Weka barua pepe yako na tutakutumia namba ya kuingia.'}
+                ? t('Hifadhi mfululizo wako na upande juu kwenye ubao wa viongozi. Hakuna nywila — tutakutumia namba ya kuingia kwa barua pepe.', "Keep your streak and climb the leaderboard. No password — we'll email you a sign-in code.")
+                : t('Karibu tena. Weka barua pepe yako na tutakutumia namba ya kuingia.', "Welcome back. Enter your email and we'll send you a sign-in code.")}
             </p>
 
             {signingUp && (
               <>
                 <label className="block text-[11px] font-bold text-umber-400 uppercase tracking-widest mb-1" htmlFor="signup-name">
-                  Jina
+                  {t('Jina', 'Name')}
                 </label>
                 <input id="signup-name" value={fullName} onChange={e => setFullNameField(e.target.value)}
-                  maxLength={60} autoComplete="name" placeholder="Jina lako kamili"
+                  maxLength={60} autoComplete="name" placeholder={t('Jina lako kamili', 'Your full name')}
                   className="w-full px-3 py-2.5 mb-3 rounded-xl border-2 border-sand-200 focus:border-ochre-400 outline-none font-semibold text-umber-700" />
               </>
             )}
 
             <label className="block text-[11px] font-bold text-umber-400 uppercase tracking-widest mb-1" htmlFor="signup-email">
-              Barua pepe
+              {t('Barua pepe', 'Email')}
             </label>
             <input id="signup-email" value={email} onChange={e => setEmail(e.target.value)}
-              type="email" autoComplete="email" inputMode="email" placeholder="wewe@mfano.com"
+              type="email" autoComplete="email" inputMode="email" placeholder={t('wewe@mfano.com', 'you@example.com')}
               onKeyDown={e => { if (e.key === 'Enter' && !signingUp) submit() }}
               className="w-full px-3 py-2.5 rounded-xl border-2 border-sand-200 focus:border-ochre-400 outline-none font-semibold text-umber-700" />
 
             {signingUp && (
               <>
                 <label className="block text-[11px] font-bold text-umber-400 uppercase tracking-widest mb-1 mt-3" htmlFor="signup-username">
-                  Jina la mtumiaji
+                  {t('Jina la mtumiaji', 'Username')}
                 </label>
                 <input id="signup-username" value={username} onChange={e => setUsername(e.target.value)}
                   maxLength={20} autoComplete="username" autoCapitalize="none" spellCheck={false}
-                  placeholder="Jinsi unavyoonekana ubaoni"
+                  placeholder={t('Jinsi unavyoonekana ubaoni', 'How you appear on the board')}
                   onKeyDown={e => { if (e.key === 'Enter') submit() }}
                   className="w-full px-3 py-2.5 rounded-xl border-2 border-sand-200 focus:border-ochre-400 outline-none font-semibold text-umber-700" />
-                <p className="text-umber-300 text-[11px] mt-1">Herufi 3–20. Hili ndilo linaloonekana kwenye ubao wa viongozi.</p>
+                <p className="text-umber-300 text-[11px] mt-1">{t('Herufi 3–20. Hili ndilo linaloonekana kwenye ubao wa viongozi.', '3–20 characters. This is what shows on the leaderboard.')}</p>
               </>
             )}
 
             {error && <p className="text-maasai-600 text-sm mt-3">{error}</p>}
             {signingUp && (
               <p className="text-umber-400 text-[11px] mt-3 leading-relaxed">
-                Kwa kujisajili unakubali{' '}
+                {t('Kwa kujisajili unakubali', 'By signing up you agree to the')}{' '}
                 <button type="button" className="underline font-semibold"
-                  onClick={() => { navigate('/faragha'); onClose() }}>Sera ya Faragha</button>
-                {' '}(Privacy Policy). Jina la mtumiaji na pointi zako zitaonekana hadharani.
+                  onClick={() => { navigate('/faragha'); onClose() }}>{t('Sera ya Faragha', 'Privacy Policy')}</button>
+                {t('. Jina la mtumiaji na pointi zako zitaonekana hadharani.', '. Your username and points will be shown publicly.')}
               </p>
             )}
             {!hasBackend && (
               <p className="text-umber-400 text-[11px] mt-3 leading-relaxed">
-                Kumbuka: akaunti zinahitaji seva ya Supabase iunganishwe. Hadi wakati huo, kujisajili
-                kumezimwa na ubao unaonyesha alama zako tu.
+                {t('Kumbuka: akaunti zinahitaji seva ya Supabase iunganishwe. Hadi wakati huo, kujisajili kumezimwa na ubao unaonyesha alama zako tu.',
+                  'Note: accounts need the Supabase server connected. Until then, sign-up is off and the board shows only your own scores.')}
               </p>
             )}
 
             <button onClick={submit} disabled={busy}
               className="w-full btn-primary mt-5 flex items-center justify-center gap-2 disabled:opacity-60">
-              <Mail className="w-4 h-4" /> {busy ? 'Inatuma…' : 'Tuma namba ya kuingia'}
+              <Mail className="w-4 h-4" /> {busy ? t('Inatuma…', 'Sending…') : t('Tuma namba ya kuingia', 'Send sign-in code')}
             </button>
 
             <button onClick={() => switchMode(signingUp ? 'signin' : 'signup')} disabled={busy}
               className="w-full text-umber-400 text-sm mt-3 font-semibold disabled:opacity-60">
-              {signingUp ? 'Tayari una akaunti? Ingia' : 'Huna akaunti? Jisajili'}
+              {signingUp ? t('Tayari una akaunti? Ingia', 'Already have an account? Sign in') : t('Huna akaunti? Jisajili', 'No account? Sign up')}
             </button>
           </>
         )}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The game is a single page with hash routes (#/games, #/leaderboard), which
+     search engines treat as one URL, so the home page is the only entry. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://tatuafumbo.com/</loc>
+    <changefreq>daily</changefreq>
+  </url>
+</urlset>
