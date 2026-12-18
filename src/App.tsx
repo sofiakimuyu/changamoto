@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import MoreGames from './pages/MoreGames'
 import LeaderboardPage from './pages/LeaderboardPage'
 import ProfilePage from './pages/ProfilePage'
+import PrivacyPage from './pages/PrivacyPage'
 import WordlePage from './pages/WordlePage'
 import WordSearch from './components/WordSearch'
 import PairMatch from './components/PairMatch'
@@ -22,6 +23,7 @@ function renderRoute(route: string) {
   if (route === '/games') return <MoreGames />
   if (route === '/leaderboard') return <LeaderboardPage />
   if (route === '/profile') return <ProfilePage />
+  if (route === '/faragha' || route === '/privacy') return <PrivacyPage />
   if (route === '/wordsearch') return <WordSearch />
   if (route === '/pairmatch') return <PairMatch />
 
@@ -57,6 +59,11 @@ export default function App() {
     <div className="min-h-screen bg-sand-100">
       <Nav />
       <main className="pb-10">{renderRoute(route)}</main>
+      <footer className="pb-8 text-center text-xs text-umber-400">
+        <button onClick={() => navigate('/faragha')} className="underline hover:text-umber-600">
+          Sera ya Faragha · Privacy
+        </button>
+      </footer>
 
       {showWelcome && (
         <WelcomeScreen

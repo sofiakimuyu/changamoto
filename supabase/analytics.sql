@@ -6,11 +6,14 @@
 -- device (client_id) and a browsing session (session_id) so we can measure how
 -- many people use the game and how often. No personal data is collected.
 --
--- Privacy: anyone may INSERT events (so the game can log usage). The raw event
--- rows are NOT readable through the API (no SELECT policy on the table). Only the
--- non-personal AGGREGATE views below are exposed — they run as the view owner
--- (definer) so they can read the table, and are granted to the public key. The
--- internal dashboard adds a light passphrase gate on top (client-side).
+-- Privacy: anyone may INSERT events (so the game can log usage). Nothing is
+-- readable through the public key: the raw rows have no SELECT policy, and the
+-- aggregate views are reachable only through analytics_dashboard(), which checks
+-- that the signed-in user is listed in analytics_admins.
+--
+-- To make yourself an admin, sign in to the game once with your email, then run:
+--   insert into public.analytics_admins (user_id)
+--   select id from auth.users where email = 'you@example.com';
 
 -- ── Events table ──────────────────────────────────────────────────────────────
 create table if not exists public.events (
@@ -49,16 +52,27 @@ create policy "anyone can log an event"
 drop policy if exists "events are public" on public.events;
 drop policy if exists "only admins read events" on public.events;
 
--- Remove the admin-allowlist machinery from earlier revisions (now unused; the
--- dashboard uses a client-side passphrase instead of per-account access).
-drop function if exists public.is_analytics_admin();
-drop table if exists public.analytics_admins;
+-- ── Admins ────────────────────────────────────────────────────────────────────
+-- Accounts allowed to read the dashboard. No RLS policies, so it can only be
+-- edited from the SQL editor. Rows go when the account is deleted.
+create table if not exists public.analytics_admins (
+  user_id  uuid primary key references auth.users (id) on delete cascade,
+  added_at timestamptz not null default now()
+);
+alter table public.analytics_admins enable row level security;
+
+create or replace function public.is_analytics_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.analytics_admins where user_id = auth.uid())
+$$;
+revoke all on function public.is_analytics_admin() from public, anon;
+grant execute on function public.is_analytics_admin() to authenticated;
 
 -- ── Aggregate views ───────────────────────────────────────────────────────────
 -- SELECT-only summaries. Declared `security_invoker = false` (definer) so they
 -- run as the view owner and CAN read `events` even though the table has no SELECT
--- policy — exposing only these non-personal aggregates, never the raw rows. Read
--- access is granted to the public key (anon) so the dashboard works without login.
+-- policy. They are NOT granted to the public roles; analytics_dashboard() below
+-- reads them on behalf of an admin.
 
 -- Headline totals: lifetime unique devices, sessions, events, and game plays.
 create or replace view public.analytics_overview
@@ -130,9 +144,29 @@ select
 from per_user
 group by 1;
 
-grant select on
+-- Earlier revisions granted these to the public key; take that back.
+revoke select on
   public.analytics_overview,
   public.analytics_daily,
   public.analytics_games,
   public.analytics_retention
-to anon, authenticated;
+from public, anon, authenticated;
+
+-- ── Dashboard entry point ─────────────────────────────────────────────────────
+-- Everything the dashboard shows, in one call, for admins only.
+create or replace function public.analytics_dashboard() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_analytics_admin() then
+    raise exception 'not an analytics admin' using errcode = '42501';
+  end if;
+  return json_build_object(
+    'overview',  (select row_to_json(o) from public.analytics_overview o),
+    'daily',     coalesce((select json_agg(d order by d.day) from public.analytics_daily d), '[]'::json),
+    'games',     coalesce((select json_agg(g order by g.plays desc) from public.analytics_games g), '[]'::json),
+    'retention', coalesce((select json_agg(r) from public.analytics_retention r), '[]'::json)
+  );
+end
+$$;
+revoke all on function public.analytics_dashboard() from public, anon;
+grant execute on function public.analytics_dashboard() to authenticated;

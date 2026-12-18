@@ -55,8 +55,8 @@ The board ranks you for the individual day and the all-time season. It has two
 modes, chosen automatically by whether Supabase credentials are present:
 
 - **Shared backend (Supabase)** — real cross-player rankings from a shared
-  `scores` table. Players are anonymous: each device gets a random id and picks a
-  display name (no login).
+  `scores` table. Players can stay anonymous (each device gets a random id and
+  picks a display name) or sign in so their scores follow their account.
 - **Local fallback** — when no credentials are set (local dev, previews), the
   board shows your real local scores against a deterministic simulated field so
   the UI still renders.
@@ -67,17 +67,47 @@ Your own results are always saved locally too, for instant stats and offline pla
 
 1. Create a project at [supabase.com](https://supabase.com) (the free tier is fine).
 2. In the dashboard: **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql), and **Run**.
-   This creates the `scores` table, Row Level Security policies (public read,
-   append-only insert with integrity checks), and the `alltime_leaderboard` view.
-   It is safe to re-run, and migrates an existing single-game `scores` table in
-   place (adding the `game` column and backfilling old rows as `wordle-5`).
-3. Copy `.env.example` to `.env.local` and fill in your **Project URL** and
+   This creates the `scores` table, Row Level Security (public read, no direct
+   writes), the `submit_score` function every score goes through, username
+   moderation, account deletion, and the `alltime_leaderboard` view. It is safe
+   to re-run, and migrates an existing `scores` table in place.
+3. Then paste and run [`supabase/blocked_terms.sql`](supabase/blocked_terms.sql)
+   to seed the username blocklist (a starter list — extend it).
+4. Copy `.env.example` to `.env.local` and fill in your **Project URL** and
    **anon / public key** (Project Settings → API).
-4. `npm run dev` (or rebuild for prod). The app now reads/writes the shared board.
+5. `npm run dev` (or rebuild for prod). The app now reads/writes the shared board.
 
-The anon key is meant to be public in the client — RLS is what constrains it:
-reads are open, inserts are append-only, points must match the scoring formula,
-and one row per device per day is enforced by a unique constraint.
+The anon key is meant to be public in the client — the database is what
+constrains it. Clients can read the board but cannot insert into `scores`;
+they call `submit_score()`, which:
+
+- files a signed-in player's score under **their account id**, whatever id the
+  client sends, and refuses anonymous writes under any account's id;
+- only accepts **yesterday or today** (UTC), so past days can't be backfilled;
+- replaces a **blocked username** with `Mchezaji`;
+- caps **new anonymous players per IP per day** (100, set in the function —
+  generous because mobile carriers share IPs), using a salted IP hash kept for
+  two days;
+- still enforces the points formula and one row per player per game per day.
+
+### Moderation
+
+- **Blocked words**: `public.blocked_terms`, seeded by
+  [`supabase/blocked_terms.sql`](supabase/blocked_terms.sql). The name forms
+  check it before saving, and `submit_score` applies it again.
+- **Hiding a player**: find their `client_id` on the `scores` table, then
+  `insert into public.hidden_players (client_id, reason) values ('<id>', '…');`.
+  Their rows vanish from the board and new scores are silently dropped.
+  `delete from public.hidden_players where client_id = '<id>';` restores them.
+
+### Privacy
+
+The privacy policy is at `#/faragha` (also `#/privacy`), linked from the footer
+and the sign-up form. Set `PRIVACY_CONTACT_EMAIL` in `src/lib/site.ts` to a
+monitored inbox before launch; until then the page leaves out the contact
+section. Signed-in players can delete their account (email, names and scores)
+from their profile, which calls `delete_my_account()`; anonymous players can
+clear their browser's data there.
 
 ### Accounts (Supabase Auth)
 
@@ -152,11 +182,10 @@ order:
    [`supabase/schema.sql`](supabase/schema.sql) was never run — run it now. A
    count of `0` means reads work but writes are being rejected; continue.
 3. **Can the public key write?** Re-run `supabase/schema.sql` (it's idempotent).
-   It grants `select, insert` on `public.scores` to `anon`/`authenticated` and
-   recreates the RLS policies. A missing INSERT grant or policy rejects every
-   submission while leaving reads working — exactly the empty-board symptom.
+   It recreates `submit_score()` and grants it to `anon`/`authenticated`. If the
+   function is missing every submission fails while reads keep working.
 4. **Check the browser console.** Failed submissions log
-   `submitDaily failed: <reason>`, and the leaderboard page shows a red banner
+   `submitResult failed: <reason>`, and the leaderboard page shows a red banner
    when publishing fails. The reason names the constraint, policy, or network
    error responsible.
 
@@ -167,22 +196,20 @@ once the cause above is fixed, backlogged days publish themselves.
 ## Usage analytics
 
 A privacy-light analytics backend tracks **how many people use the game and how
-often**, surfaced on a **private** in-app dashboard at `#/analytics`. It reuses
+often**, surfaced on a **private** dashboard at `/admin.html`. It reuses
 the same Supabase project as the leaderboard and is entirely optional — with no
 backend configured, nothing is collected and the dashboard shows a setup note.
 
 The dashboard is a **separate internal page** with its own HTML entry point and
 bundle (`admin.html` / `src/admin.tsx`) — it is not part of the game app, has no
 nav link, and isn't routed to from anywhere in the site. Reach it directly at
-`https://<your-site>/admin.html` and enter the passphrase (`changamoto` by
-default — change `DASHBOARD_PASSWORD` in `src/pages/AnalyticsPage.tsx`).
+`https://<your-site>/admin.html` and sign in with an emailed code.
 
-The passphrase is a **light gate, not real security**: the page is a public
-static file, so anyone who knows the word (or reads the client bundle) can view
-the aggregate stats. What is protected at the database level is the **raw event
-stream** — it has no SELECT policy, so only the non-personal aggregate views are
-ever exposed. Players can *write* events but nobody can read individual rows
-through the API.
+Access is enforced by the database: the numbers come from the
+`analytics_dashboard()` function, which only answers signed-in accounts listed
+in `public.analytics_admins`. The aggregate views and raw events aren't readable
+with the public key at all. Players can *write* events but nobody can read them
+through the API without being an admin.
 
 What's tracked (all anonymous, no personal data):
 
@@ -204,17 +231,17 @@ Events tie to a stable per-device `client_id` (a "user") and a rotating
 
 1. With the shared backend configured (above), in **SQL Editor → New query**
    paste [`supabase/analytics.sql`](supabase/analytics.sql) and **Run**. This
-   creates the append-only `events` table (insert-only; no read policy on the raw
-   rows) and the definer aggregate views the dashboard reads
-   (`analytics_overview` / `analytics_daily` / `analytics_games` /
-   `analytics_retention`). Safe to re-run.
-2. Open `<your-site>/admin.html`, enter the passphrase, and view the dashboard.
-   The game logs events automatically for everyone — no player login required.
-
-Privacy model: the anon key is safe in the client — the raw `events` rows have
-no SELECT policy so they can't be read through the API; only the non-personal
-aggregate views (definer, granted to the public key) are exposed. The dashboard
-passphrase is client-side obscurity on top of that.
+   creates the append-only `events` table, the aggregate views, the
+   `analytics_admins` list and the `analytics_dashboard()` function. Safe to
+   re-run.
+2. Sign up in the game with the email you'll use as admin, then in the SQL
+   editor:
+   ```sql
+   insert into public.analytics_admins (user_id)
+   select id from auth.users where email = 'you@example.com';
+   ```
+3. Open `<your-site>/admin.html`, sign in with that email, and view the
+   dashboard. The admin page won't create accounts, only sign existing ones in.
 
 ## Develop
 
