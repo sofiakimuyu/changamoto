@@ -282,6 +282,27 @@ own files and load when opened (`React.lazy` in `src/App.tsx`; word data in
 `src/lib/wordle5.ts` and `src/lib/wordleVariants.ts`). The Inter font is served
 from the site itself (`@fontsource-variable/inter`), not Google Fonts.
 
+## Crash reporting (Sentry)
+
+Errors players hit are sent to [Sentry](https://sentry.io) (`src/lib/monitoring.ts`), and a crash shows a
+"something went wrong / reload" screen (`src/components/CrashScreen.tsx`) instead of a blank page.
+Reporting is **off until `VITE_SENTRY_DSN` is set**, so local builds and forks send nothing.
+
+What's sent: the error, the page (query strings stripped, since board reads carry player ids), browser and
+device type. No names, emails, IP addresses (`sendDefaultPii: false`), performance tracing or session replay.
+Each event is tagged with the commit it was built from.
+
+Set it up:
+
+1. Create a free account at sentry.io (the Developer plan is enough). Choosing the **EU** data region is the
+   simplest fit for the privacy page.
+2. Create a project with platform **React**. Copy its **DSN** (Settings → Projects → your project →
+   Client Keys). It's public by design, like the Supabase anon key.
+3. In Sentry, Settings → Security & Privacy: turn on **Prevent Storing of IP Addresses**.
+4. In GitHub: repo → Settings → Secrets and variables → Actions → New repository secret, named
+   `VITE_SENTRY_DSN`, with the DSN as the value.
+5. Re-run the deploy (Actions → Deploy → Run workflow) or push to `main`. Sentry emails you on new errors.
+
 ## Develop
 
 ```bash
