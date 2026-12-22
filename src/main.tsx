@@ -8,7 +8,12 @@ import './index.css'
 // Before rendering, so errors during start-up are caught too.
 initMonitoring()
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+// React 19 hooks: errors outside the boundary, and ones React recovers from.
+// Errors the boundary catches are reported by Sentry.ErrorBoundary itself.
+ReactDOM.createRoot(document.getElementById('root')!, {
+  onUncaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler(),
+}).render(
   <React.StrictMode>
     <Sentry.ErrorBoundary fallback={<CrashScreen />}>
       <App />
