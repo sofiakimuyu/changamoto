@@ -105,9 +105,8 @@ they call `submit_score()`, which:
 ### Privacy
 
 The privacy policy is at `#/faragha` (also `#/privacy`), linked from the footer
-and the sign-up form. Set `PRIVACY_CONTACT_EMAIL` in `src/lib/site.ts` to a
-monitored inbox before launch; until then the page leaves out the contact
-section. Signed-in players can delete their account (email, names and scores)
+and the sign-up form. Its contact address, and the "Report a problem" link, use
+`CONTACT_EMAIL` in `src/lib/site.ts` (hello@tatuafumbo.com, on Zoho). Signed-in players can delete their account (email, names and scores)
 from their profile, which calls `delete_my_account()`; anonymous players can
 clear their browser's data there.
 

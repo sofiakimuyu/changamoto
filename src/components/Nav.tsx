@@ -3,12 +3,13 @@ import { Trophy, BookOpen, Flag, Grid3x3, User, LogIn } from 'lucide-react'
 import { navigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
 import { useT } from '../lib/i18n'
+import { CONTACT_EMAIL } from '../lib/site'
 import HowToPlay from './HowToPlay'
 import SignUpModal from './SignUpModal'
 
-// Where "Report issue" points. A GitHub issue is the simplest durable channel
-// for a static site; swap for a form or mailto if you prefer.
-const REPORT_URL = 'https://github.com/sofiakimuyu/changamoto/issues/new?title=Issue%20report&labels=player-report'
+// "Report a problem" opens an email to the site's contact address — players
+// don't have GitHub accounts, everyone has email.
+const REPORT_URL = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Fumbo — ripoti ya tatizo / problem report')}`
 
 function NavButton({ onClick, icon, label }: { onClick: () => void; icon: React.ReactNode; label: string }) {
   return (
@@ -45,7 +46,7 @@ export default function Nav() {
             <NavButton onClick={() => navigate('/games')} icon={<Grid3x3 className="w-4 h-4"/>} label={t('Michezo zaidi', 'More games')} />
             <NavButton onClick={() => navigate('/leaderboard')} icon={<Trophy className="w-4 h-4"/>} label={t('Viongozi', 'Leaderboard')} />
             <NavButton onClick={() => setShowRules(true)} icon={<BookOpen className="w-4 h-4"/>} label={t('Jinsi ya kucheza', 'How to play')} />
-            <a href={REPORT_URL} target="_blank" rel="noopener noreferrer"
+            <a href={REPORT_URL}
               className="flex items-center gap-1.5 px-2 sm:px-3 py-2 rounded-full text-umber-600 hover:bg-sand-200 active:scale-95 transition-all text-sm font-semibold">
               <Flag className="w-4 h-4"/><span className="hidden lg:inline whitespace-nowrap">{t('Ripoti tatizo', 'Report a problem')}</span>
             </a>
