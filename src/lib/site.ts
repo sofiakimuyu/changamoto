@@ -1,4 +1,14 @@
-// Site-wide facts shown to players (privacy page, "Report a problem").
+// Site-wide facts shown to players (privacy page, "Report a problem", sharing).
+
+/** The public address. Share links must use this, never the GitHub Pages
+ *  address, or link previews show github.io instead of the site. */
+export const SITE_URL = 'https://tatuafumbo.com/'
+
+/** Human-friendly puzzle number ("#152"), counted from launch. */
+export function editionNumber(dayIndex: number): number {
+  const n = dayIndex - 20657
+  return n > 0 ? n : 1
+}
 
 /**
  * The one address players write to: privacy requests (a copy of their data,

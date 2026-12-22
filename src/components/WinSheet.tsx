@@ -7,6 +7,7 @@ import { useT } from '../lib/i18n'
 import NextWordCountdown from './NextWordCountdown'
 import Confetti from './Confetti'
 import SignUpModal from './SignUpModal'
+import { SITE_URL } from '../lib/site'
 
 // Shared celebration sheet shown after any non-Wordle game win. Mirrors the
 // Wordle result sheet's finish options — share, sign up, view the leaderboard,
@@ -34,7 +35,7 @@ export default function WinSheet({ emoji, title, subtitle, shareText, onClose }:
   const flash = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 1400) }
 
   const share = async () => {
-    const url = 'https://sofiakimuyu.github.io/changamoto/'
+    const url = SITE_URL
     try {
       if (navigator.share) { await navigator.share({ title: 'Fumbo', text: `${shareText}\n`, url }); return }
     } catch { /* cancelled — fall through to clipboard */ }
