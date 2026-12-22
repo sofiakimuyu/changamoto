@@ -1,5 +1,5 @@
 import { ShieldCheck } from 'lucide-react'
-import { PRIVACY_CONTACT_EMAIL, PRIVACY_UPDATED } from '../lib/site'
+import { CONTACT_EMAIL, PRIVACY_UPDATED } from '../lib/site'
 import { navigate } from '../lib/router'
 import { useLang } from '../lib/i18n'
 
@@ -110,11 +110,11 @@ export default function PrivacyPage() {
           </section>
         ))}
 
-        {PRIVACY_CONTACT_EMAIL && (
+        {CONTACT_EMAIL && (
           <section className="bg-white rounded-3xl p-5 shadow-card text-sm leading-relaxed">
             <h2 className="font-black text-umber-700 mb-2">{en ? 'Contact us' : 'Wasiliana nasi'}</h2>
             <p className="text-umber-600">
-              <a className="underline font-semibold" href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>
+              <a className="underline font-semibold" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
               {en ? ' — we reply within 30 days.' : ' — tutajibu ndani ya siku 30.'}
             </p>
           </section>
