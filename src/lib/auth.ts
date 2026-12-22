@@ -113,7 +113,7 @@ export async function verifySignInCode(
 export async function saveProfile(profile: SignUpProfile): Promise<void> {
   if (!supabase) return
   const { error } = await supabase.auth.updateUser({
-    data: { full_name: profile.fullName, username: profile.username },
+    data: { full_name: profile.fullName, username: profile.username, username_set_at: Date.now() },
   })
   if (error) console.warn('saveProfile failed:', error.message)
 }

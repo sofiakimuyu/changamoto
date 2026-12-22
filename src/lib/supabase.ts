@@ -101,6 +101,68 @@ export function onMemberChange(listener: (member: Member | null) => void): () =>
   return () => { memberListeners.delete(listener) }
 }
 
+// ── Player name ──────────────────────────────────────────────────────────────
+// The public username lives in this browser (the board and score submits read it
+// from here) and on the account (user_metadata.username), so a member who signs
+// in on a new phone gets their name back instead of "Mchezaji".
+//
+// Each copy carries the time it was last chosen, and the newer one wins. Names
+// saved before this existed have no time (0); then we only fill whichever side
+// is empty, never overwrite one name with another. The local name also records
+// which account it was synced with, so signing into a different account on a
+// shared device takes that account's name rather than pushing the last
+// player's name onto it.
+const NAME_KEY = 'changamoto_player_name'
+const NAME_AT_KEY = 'changamoto_player_name_at'
+const NAME_OWNER_KEY = 'changamoto_player_name_owner'
+
+function readLocal(key: string): string {
+  try { return localStorage.getItem(key) || '' } catch { return '' }
+}
+function writeLocal(key: string, value: string): void {
+  try { localStorage.setItem(key, value) } catch { /* ignore */ }
+}
+
+export function getLocalPlayerName(): string { return readLocal(NAME_KEY) }
+export function getLocalPlayerNameAt(): number { return Number(readLocal(NAME_AT_KEY)) || 0 }
+
+/** Save a name the player just chose: here, and on their account if signed in. */
+export function setLocalPlayerName(name: string): void {
+  const clean = name.trim().slice(0, 20)
+  const at = Date.now()
+  writeLocal(NAME_KEY, clean)
+  writeLocal(NAME_AT_KEY, String(at))
+  if (authUserId) {
+    writeLocal(NAME_OWNER_KEY, authUserId)
+    void pushAccountName(clean, at)
+  }
+}
+
+async function pushAccountName(name: string, at: number): Promise<void> {
+  if (!supabase || !name) return
+  const { error } = await supabase.auth.updateUser({ data: { username: name, username_set_at: at } })
+  if (error) console.warn('saving username to account failed:', error.message)
+}
+
+/** Reconcile this browser's name with the signed-in account's. */
+function syncAccountName(user: { id: string; user_metadata?: Record<string, unknown> }): void {
+  const meta = user.user_metadata ?? {}
+  const remote = typeof meta.username === 'string' ? meta.username.trim().slice(0, 20) : ''
+  const remoteAt = Number(meta.username_set_at) || 0
+  const owner = readLocal(NAME_OWNER_KEY)
+  const otherAccount = owner !== '' && owner !== user.id
+  const local = otherAccount ? '' : readLocal(NAME_KEY).trim()
+  const localAt = otherAccount ? 0 : getLocalPlayerNameAt()
+
+  if (remote && (!local || remoteAt > localAt)) {
+    writeLocal(NAME_KEY, remote)
+    writeLocal(NAME_AT_KEY, String(remoteAt))
+  } else if (local && local !== remote && (!remote || localAt > remoteAt)) {
+    void pushAccountName(local, localAt || Date.now())
+  }
+  writeLocal(NAME_OWNER_KEY, user.id)
+}
+
 // ── Leaderboard identity ─────────────────────────────────────────────────────
 // A signed-in player is identified by their auth user id (so progress follows
 // them across devices); otherwise the anonymous device id is used.
@@ -161,8 +223,9 @@ export const identityReady: Promise<void> = supabase
     })()
   : Promise.resolve()
 
-function rememberSession(user: { id: string; email?: string }): void {
+function rememberSession(user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): void {
   setAuthUserId(user.id)
+  syncAccountName(user)   // before listeners fire, so the UI renders the right name
   setCachedMember({ id: user.id, email: user.email ?? '' })
 }
 

@@ -23,10 +23,9 @@
 // change without touching pages.
 
 import { MAX_ROWS, getDayIndex } from './wordle'
-import { supabase, hasBackend, identityId, identityReady, playerIds } from './supabase'
+import { supabase, hasBackend, identityId, identityReady, playerIds, getLocalPlayerName, setLocalPlayerName } from './supabase'
 import { tr, plural } from './i18n'
 
-const NAME_KEY = 'changamoto_player_name'
 const FULL_NAME_KEY = 'changamoto_player_full_name'
 const RESULTS_KEY = 'changamoto_daily_results_v2'
 // v1 held only the 5-letter game, keyed by day alone.
@@ -71,12 +70,9 @@ export function pointsForPairMatch(mistakes: number): number {
 // into `scores.name` — short, public, capped at the column's 20 characters. The
 // *full name* is only ever the player's own (profile greeting, account records)
 // and never reaches the board.
-export function getPlayerName(): string {
-  try { return localStorage.getItem(NAME_KEY) || '' } catch { return '' }
-}
-export function setPlayerName(name: string): void {
-  try { localStorage.setItem(NAME_KEY, name.trim().slice(0, 20)) } catch { /* ignore */ }
-}
+/** The public username. Kept in sync with the account — see supabase.ts. */
+export function getPlayerName(): string { return getLocalPlayerName() }
+export function setPlayerName(name: string): void { setLocalPlayerName(name) }
 
 /**
  * Check a public name against the server's blocklist before saving it.
