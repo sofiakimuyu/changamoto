@@ -7,7 +7,10 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import AnalyticsPage from './pages/AnalyticsPage'
+import { initMonitoring } from './lib/monitoring'
 import './index.css'
+
+initMonitoring()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

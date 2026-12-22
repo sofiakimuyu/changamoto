@@ -51,6 +51,7 @@ const SECTIONS: Section[] = [
     swBody: (
       <ul className="list-disc pl-5 space-y-1">
         <li><strong>Supabase</strong> — huhifadhi akaunti, alama na takwimu, na hutuma barua pepe za kuingia.</li>
+        <li><strong>Sentry</strong> — hupokea ripoti tovuti inapopata hitilafu: ujumbe wa hitilafu, ukurasa, na aina ya kivinjari na kifaa. Haipokei jina wala barua pepe yako.</li>
         <li><strong>GitHub Pages</strong> — huhifadhi tovuti; kama tovuti zote, huona anwani yako ya IP unapotembelea.</li>
       </ul>
     ),
@@ -58,6 +59,7 @@ const SECTIONS: Section[] = [
     enBody: (
       <ul className="list-disc pl-5 space-y-1">
         <li><strong>Supabase</strong> — stores accounts, scores and statistics, and sends sign-in emails.</li>
+        <li><strong>Sentry</strong> — receives a report when the site hits an error: the error message, the page, and your browser and device type. It never receives your name or email.</li>
         <li><strong>GitHub Pages</strong> — hosts the site; like any web host it sees your IP address when you visit.</li>
       </ul>
     ),
