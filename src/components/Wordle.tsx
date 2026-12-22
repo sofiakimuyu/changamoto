@@ -11,6 +11,7 @@ import NextWordCountdown from './NextWordCountdown'
 import SignUpModal from './SignUpModal'
 import { useAuth } from '../lib/auth'
 import { useT, tr } from '../lib/i18n'
+import { SITE_URL, editionNumber } from '../lib/site'
 
 interface SavedGame {
   day: number
@@ -214,8 +215,8 @@ export default function Wordle({ config }: Props) {
     const grid = guesses.map(g =>
       scoreGuess(g, answer.word).map(s => s === 'correct' ? '🟩' : s === 'present' ? '🟨' : '⬛').join('')
     ).join('\n')
-    const header = `Fumbo · ${config.label} · ${status === 'won' ? guesses.length : 'X'}/${MAX_ROWS}`
-    const url = 'https://sofiakimuyu.github.io/changamoto/'
+    const header = `Fumbo #${editionNumber(getDayIndex())} · ${config.label} · ${status === 'won' ? guesses.length : 'X'}/${MAX_ROWS}`
+    const url = SITE_URL
     const text = `${header}\n${grid}`
     // Prefer the native share sheet (mobile); fall back to clipboard on desktop.
     try {

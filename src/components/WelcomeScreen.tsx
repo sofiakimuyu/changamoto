@@ -1,6 +1,7 @@
 import { getDayIndex } from '../lib/wordle'
 import { useAuth } from '../lib/auth'
 import { useT, useLocale } from '../lib/i18n'
+import { editionNumber } from '../lib/site'
 
 // Wordmark tile colors, cycled across the letters — navy, teal, gold, terracotta.
 const TILE_COLORS = ['#34495E', '#4A9E8E', '#D9A93C', '#C05E45']
@@ -16,7 +17,7 @@ export default function WelcomeScreen(
   const { member } = useAuth()
   const t = useT()
   const locale = useLocale()
-  const dayNumber = getDayIndex() - 20657 // human-friendly "edition #" since launch
+  const dayNumber = editionNumber(getDayIndex())
   const today = new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })
 
   return (
@@ -53,7 +54,7 @@ export default function WelcomeScreen(
       <p className="text-center text-umber-500 font-semibold text-sm">
         {today}
         <br />
-        {t('Toleo la', 'Edition')} #{dayNumber > 0 ? dayNumber : 1}
+        {t('Toleo la', 'Edition')} #{dayNumber}
       </p>
     </div>
   )
