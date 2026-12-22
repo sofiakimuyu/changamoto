@@ -19,6 +19,29 @@ import {
   clearStoredSession, onMemberChange, Member,
 } from './supabase'
 import { tr } from './i18n'
+import { Sentry } from './monitoring'
+
+/**
+ * Turn a Supabase auth error into something a player can read. Server-side
+ * failures (5xx, e.g. the code email couldn't be sent) arrive with a useless
+ * message of "{}", so those get a plain "try again" and are reported to Sentry
+ * with the status, where we can actually see them.
+ */
+function describeAuthError(error: { message: string; status?: number; code?: string }, action: string): string {
+  const status = error.status ?? 0
+  if (status === 0 || status >= 500 || error.message === '{}') {
+    Sentry.captureMessage(`Auth ${action} failed: HTTP ${status}`, {
+      level: 'error', tags: { auth_action: action, http_status: String(status) },
+    })
+    return tr('Hatukuweza kutuma namba sasa hivi. Subiri dakika moja kisha ujaribu tena.',
+              "We couldn't send your code just now. Wait a minute and try again.")
+  }
+  if (status === 429 || error.code === 'over_email_send_rate_limit') {
+    return tr('Maombi mengi mno. Subiri dakika chache kisha ujaribu tena.',
+              'Too many requests. Wait a few minutes and try again.')
+  }
+  return error.message
+}
 
 /** Read at call time so the message follows the interface language. */
 const noBackend = (): string => tr(
@@ -57,7 +80,7 @@ export async function sendSignInCode(
       ? { data: { full_name: profile.fullName, username: profile.username } }
       : undefined,
   })
-  return { error: error ? error.message : null }
+  return { error: error ? describeAuthError(error, 'send_code') : null }
 }
 
 /**

@@ -133,8 +133,11 @@ that started the flow, so the session lands where the player actually is.
 To enable it, in the Supabase dashboard under **Authentication**:
 
 1. Ensure **Email** sign-in is enabled (it is by default).
-2. **Email Templates → Magic Link**: replace `{{ .ConfirmationURL }}` with
-   `{{ .Token }}`. This is what makes Supabase send a code instead of a link —
+2. **Email Templates → Magic Link _and_ Confirm signup**: replace
+   `{{ .ConfirmationURL }}` with `{{ .Token }}` in **both**. Returning players get
+   the Magic Link email, but brand-new players get Confirm signup, so missing
+   either one means some players get a link while the site asks for a code.
+   This is what makes Supabase send a code instead of a link —
    `verifySignInCode` in [`src/lib/auth.ts`](src/lib/auth.ts) has nothing to
    accept until this is changed, so **sign-in stays broken if you skip it**.
 3. Under **URL Configuration**, set the **Site URL** to `https://tatuafumbo.com`
