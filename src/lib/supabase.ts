@@ -125,6 +125,16 @@ export function getAuthUserId(): string | null { return authUserId }
  *  signed-in player is their account id; an anonymous one is this device's id. */
 export function identityId(): string { return authUserId ?? getClientId() }
 
+/** Every id this player's games may be filed under, for *reading* their own
+ *  totals. A signed-in player also owns the games this device played before
+ *  they signed in (filed under the device id), so the profile and board count
+ *  those too instead of showing "no games" next to a score on the board.
+ *  New games are always written under `identityId()` alone. */
+export function playerIds(): string[] {
+  const device = getClientId()
+  return authUserId && authUserId !== device ? [authUserId, device] : [device]
+}
+
 /**
  * How long to wait for the session before falling back to the remembered id.
  *

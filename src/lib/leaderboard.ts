@@ -23,7 +23,7 @@
 // change without touching pages.
 
 import { MAX_ROWS, getDayIndex } from './wordle'
-import { supabase, hasBackend, identityId, identityReady } from './supabase'
+import { supabase, hasBackend, identityId, identityReady, playerIds } from './supabase'
 import { tr, plural } from './i18n'
 
 const NAME_KEY = 'changamoto_player_name'
@@ -325,14 +325,20 @@ export async function getProfileStats(): Promise<ProfileStats> {
   const { data, error } = await supabase
     .from('scores')
     .select('day,game,solved,guesses,points')
-    .eq('client_id', identityId())
+    .in('client_id', playerIds())
   if (error) {
     console.warn('getProfileStats failed:', error.message)
     return { ...summarise(local), source: 'local', error: error.message }
   }
 
-  const shared = data as StatRow[]
-  const seen = new Set(shared.map(r => resultKey(r.day, r.game)))
+  // One row per game: the same game can't be filed under both ids, but guard
+  // against it anyway so nothing is ever counted twice.
+  const seen = new Set<string>()
+  const shared = (data as StatRow[]).filter(r => {
+    const k = resultKey(r.day, r.game)
+    if (seen.has(k)) return false
+    seen.add(k); return true
+  })
   const rows = [...shared, ...pendingStatRows().filter(r => !seen.has(resultKey(r.day, r.game)))]
   return { ...summarise(rows), source: 'shared', error: null }
 }
@@ -511,7 +517,7 @@ export async function getDailyBoard(day: number): Promise<Board> {
   if (!hasBackend || !supabase) return { ...getLocalDaily(day), source: 'local', error: null }
 
   await identityReady
-  const mine = [identityId()]
+  const mine = playerIds()
   const { data, error } = await supabase
     .from('scores')
     .select('client_id,name,game,points,solved,guesses')
@@ -554,7 +560,7 @@ export async function getAllTimeBoard(): Promise<Board> {
   if (!hasBackend || !supabase) return { ...getLocalAllTime(), source: 'local', error: null }
 
   await identityReady
-  const mine = [identityId()]
+  const mine = playerIds()
   const { data, error } = await supabase
     .from('alltime_leaderboard')
     .select('client_id,name,points,played,wins')
