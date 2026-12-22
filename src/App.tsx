@@ -19,6 +19,7 @@ import SignUpModal from './components/SignUpModal'
 import { WordLength, SUPPORTED_LENGTHS } from './lib/wordleConfig'
 import { initAnalytics, trackPageView } from './lib/analytics'
 import { useT } from './lib/i18n'
+import { CONTACT_EMAIL, feedbackMailto } from './lib/site'
 
 // Once dismissed, don't nag the player with the splash on their next visit.
 const WELCOME_KEY = 'changamoto_welcomed_v1'
@@ -73,6 +74,10 @@ export default function App() {
         <button onClick={() => navigate('/faragha')} className="underline hover:text-umber-600">
           {t('Sera ya Faragha', 'Privacy Policy')}
         </button>
+        <span className="mx-2" aria-hidden="true">·</span>
+        <a href={feedbackMailto()} className="underline hover:text-umber-600">
+          {t('Maoni', 'Feedback')}: {CONTACT_EMAIL}
+        </a>
       </footer>
 
       {showWelcome && (
