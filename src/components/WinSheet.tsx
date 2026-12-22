@@ -8,6 +8,7 @@ import NextWordCountdown from './NextWordCountdown'
 import Confetti from './Confetti'
 import SignUpModal from './SignUpModal'
 import { SITE_URL } from '../lib/site'
+import FeedbackLink from './FeedbackLink'
 
 // Shared celebration sheet shown after any non-Wordle game win. Mirrors the
 // Wordle result sheet's finish options — share, sign up, view the leaderboard,
@@ -98,6 +99,7 @@ export default function WinSheet({ emoji, title, subtitle, shareText, onClose }:
               className="w-full flex items-center justify-center gap-2 py-4 rounded-full font-semibold bg-white border-2 border-sand-200 text-umber-600 active:scale-95 transition-transform">
               <Grid3x3 className="w-5 h-5"/> {t('Cheza michezo zaidi', 'Play more games')}
             </button>
+            <FeedbackLink context={shareText} className="pt-2" />
           </div>
         </div>
       </div>

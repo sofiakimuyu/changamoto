@@ -12,6 +12,7 @@ import SignUpModal from './SignUpModal'
 import { useAuth } from '../lib/auth'
 import { useT, tr } from '../lib/i18n'
 import { SITE_URL, editionNumber } from '../lib/site'
+import FeedbackLink from './FeedbackLink'
 
 interface SavedGame {
   day: number
@@ -372,6 +373,7 @@ export default function Wordle({ config }: Props) {
                 className="w-full flex items-center justify-center gap-2 py-4 rounded-full font-semibold bg-white border-2 border-sand-200 text-umber-600 active:scale-95 transition-transform">
                 <Grid3x3 className="w-5 h-5"/> {t('Cheza michezo zaidi', 'Play more games')}
               </button>
+              <FeedbackLink context={`Fumbo #${editionNumber(getDayIndex())} · ${config.label}`} className="pt-2" />
             </div>
           </div>
         </div>

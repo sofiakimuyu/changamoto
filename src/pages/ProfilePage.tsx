@@ -10,6 +10,7 @@ import { MAX_ROWS } from '../lib/wordle'
 import { navigate } from '../lib/router'
 import SignUpModal from '../components/SignUpModal'
 import { useT, useLang, setLang, plural, Lang } from '../lib/i18n'
+import FeedbackLink from '../components/FeedbackLink'
 
 const EMPTY: ProfileStats = {
   played: 0, wins: 0, winRate: 0, totalPoints: 0, currentStreak: 0, bestStreak: 0,
@@ -225,6 +226,15 @@ export default function ProfilePage() {
       )}
 
       <LanguagePicker />
+
+      <div className="bg-white rounded-3xl p-5 shadow-card mt-4">
+        <h2 className="font-black text-umber-700 mb-1">{t('Maoni', 'Feedback')}</h2>
+        <p className="text-umber-400 text-sm mb-3">
+          {t('Umepata tatizo, una wazo, au neno ungependa kuona? Tuandikie — tunasoma kila ujumbe.',
+             'Found a problem, have an idea, or a word you’d like to see? Write to us — we read every message.')}
+        </p>
+        <FeedbackLink className="!text-left" />
+      </div>
 
       {!authLoading && <DataControls signedIn={!!member} onDone={() => setTick(t => t + 1)} />}
 

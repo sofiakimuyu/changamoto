@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { Trophy, BookOpen, Flag, Grid3x3, User, LogIn } from 'lucide-react'
+import { Trophy, BookOpen, MessageCircle, Grid3x3, User, LogIn } from 'lucide-react'
 import { navigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
 import { useT } from '../lib/i18n'
-import { CONTACT_EMAIL } from '../lib/site'
+import { feedbackMailto } from '../lib/site'
 import HowToPlay from './HowToPlay'
 import SignUpModal from './SignUpModal'
 
-// "Report a problem" opens an email to the site's contact address — players
+// "Maoni / Feedback" opens an email to the site's contact address — players
 // don't have GitHub accounts, everyone has email.
-const REPORT_URL = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Fumbo — ripoti ya tatizo / problem report')}`
+const FEEDBACK_URL = feedbackMailto()
 
 function NavButton({ onClick, icon, label }: { onClick: () => void; icon: React.ReactNode; label: string }) {
   return (
@@ -46,9 +46,9 @@ export default function Nav() {
             <NavButton onClick={() => navigate('/games')} icon={<Grid3x3 className="w-4 h-4"/>} label={t('Michezo zaidi', 'More games')} />
             <NavButton onClick={() => navigate('/leaderboard')} icon={<Trophy className="w-4 h-4"/>} label={t('Viongozi', 'Leaderboard')} />
             <NavButton onClick={() => setShowRules(true)} icon={<BookOpen className="w-4 h-4"/>} label={t('Jinsi ya kucheza', 'How to play')} />
-            <a href={REPORT_URL}
+            <a href={FEEDBACK_URL} aria-label={t('Tuma maoni au ripoti tatizo', 'Send feedback or report a problem')}
               className="flex items-center gap-1.5 px-2 sm:px-3 py-2 rounded-full text-umber-600 hover:bg-sand-200 active:scale-95 transition-all text-sm font-semibold">
-              <Flag className="w-4 h-4"/><span className="hidden lg:inline whitespace-nowrap">{t('Ripoti tatizo', 'Report a problem')}</span>
+              <MessageCircle className="w-4 h-4"/><span className="hidden lg:inline whitespace-nowrap">{t('Maoni', 'Feedback')}</span>
             </a>
           </nav>
         </div>
