@@ -115,7 +115,7 @@ export default function PrivacyPage() {
             <h2 className="font-black text-umber-700 mb-2">{en ? 'Contact us' : 'Wasiliana nasi'}</h2>
             <p className="text-umber-600">
               <a className="underline font-semibold" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-              {en ? ' — we reply within 30 days.' : ' — tutajibu ndani ya siku 30.'}
+              {en ? ' — we’ll get back to you as quickly as we can.' : ' — tutakujibu haraka iwezekanavyo.'}
             </p>
           </section>
         )}
